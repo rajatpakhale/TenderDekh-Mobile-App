@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useCallback, useMemo } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, SearchX, X } from 'lucide-react';
@@ -46,18 +46,23 @@ function Discover() {
   const page = Math.max(1, Number(sp.get('page')) || 1);
   const fitAvailable = !!me && (me.preferences.categories.length > 0 || !!me.user.district);
 
+  const pending = useRef<string | null>(null);
+  useEffect(() => { pending.current = null; }, [sp]);
+
   // Filter state lives in the URL so results are shareable and Back works.
   const set = useCallback((patch: Partial<Filters> & { page?: number }) => {
-    // Read the live URL, not the render-time snapshot, so rapid successive changes don't drop each other.
-    const next = new URLSearchParams(window.location.search);
+    // Build on the latest requested params, not the render-time snapshot, so rapid successive
+    // changes (e.g. clear search, then pick a quick filter) don't drop each other.
+    const next = new URLSearchParams(pending.current ?? sp.toString());
     for (const [k, v] of Object.entries(patch)) {
       const val = Array.isArray(v) ? v.join(',') : String(v ?? '');
       if (val && !(k === 'sort' && val === 'newest') && !(k === 'page' && val === '1')) next.set(k, val); else next.delete(k);
     }
     if (!('page' in patch)) next.delete('page');
     const qs = next.toString();
+    pending.current = qs;
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }, [router, pathname]);
+  }, [router, pathname, sp]);
 
   const apiParams = useMemo(() => {
     const p = new URLSearchParams();
@@ -83,7 +88,10 @@ function Discover() {
   if (f.category) active.push({ key: 'category', label: categoryName(cfg.data, f.category)!, clear: { category: '', subTrades: [] } });
   for (const s of f.subTrades) active.push({ key: `sub-${s}`, label: subTradeName(cfg.data, s), clear: { subTrades: f.subTrades.filter((x) => x !== s) } });
   const advancedCount = [f.district, f.category].filter(Boolean).length + f.subTrades.length;
-  const clearAll = () => router.replace(f.sort !== 'newest' ? `${pathname}?sort=${f.sort}` : pathname, { scroll: false });
+  const clearAll = () => {
+    pending.current = f.sort !== 'newest' ? `sort=${f.sort}` : '';
+    router.replace(f.sort !== 'newest' ? `${pathname}?sort=${f.sort}` : pathname, { scroll: false });
+  };
 
   const data = tenders.data;
   const onboardingPending = me && !me.user.onboardingComplete;

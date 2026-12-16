@@ -2,7 +2,9 @@
   "name": "tenderdekho",
   "private": true,
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "pnpm --parallel --filter @tenderdekho/api --filter @tenderdekho/web dev",
     "start:api": "pnpm --filter @tenderdekho/api start",
@@ -14,6 +16,7 @@
     "seed:dev": "pnpm --filter @tenderdekho/api seed:dev",
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm --filter @tenderdekho/web build",
-    "test:e2e": "node scripts/e2e.mjs"
+    "test:e2e": "node scripts/e2e.mjs",
+    "build:demo": "node apps/web/demo/build.mjs"
   }
 }

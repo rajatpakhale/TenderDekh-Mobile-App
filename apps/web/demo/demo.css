@@ -1,0 +1,4 @@
+@import '../src/app/globals.css';
+@source '../src';
+@source './';
+:root { color-scheme: light; }

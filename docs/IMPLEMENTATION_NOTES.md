@@ -160,3 +160,14 @@ Screenshots are written to `scripts/screenshots/` (git-ignored).
 deliberately missing fields, one closed tender, one cancelled tender and two with corrigenda. The UI shows a
 “Development sample data” banner and a “Sample data” badge for them. The seed refuses to run when
 `NODE_ENV=production`.
+
+## 10. Static demo build (artifact)
+
+`pnpm build:demo` writes `apps/web/demo/dist/` (index.html, app.js, app.css): the same React components,
+with three swaps so the app runs without a server:
+- `next/link` and `next/navigation` → a hash router (`#discover`, `#tender-dev-fix-0001`); filters are kept in memory;
+- `@/lib/api` → `demo/mock-api.ts`, an in-browser copy of the API rules over the dev fixtures. It reuses the
+  shared Zod schemas and the same provisional match weights, and keeps the demo user's state in localStorage;
+- Google sign-in is shown as not configured; the demo account is the only way in.
+
+The demo is for showing and reviewing the journey only. The real app always uses `services/api`.
