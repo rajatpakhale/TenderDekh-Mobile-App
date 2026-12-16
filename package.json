@@ -1,0 +1,19 @@
+{
+  "name": "tenderdekho",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @tenderdekho/api --filter @tenderdekho/web dev",
+    "start:api": "pnpm --filter @tenderdekho/api start",
+    "dev:api": "pnpm --filter @tenderdekho/api dev",
+    "dev:web": "pnpm --filter @tenderdekho/web dev",
+    "start:sync": "pnpm --filter @tenderdekho/sync-worker start",
+    "sync:once": "pnpm --filter @tenderdekho/sync-worker sync:once",
+    "migrate": "pnpm --filter @tenderdekho/api migrate",
+    "seed:dev": "pnpm --filter @tenderdekho/api seed:dev",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm --filter @tenderdekho/web build",
+    "test:e2e": "node scripts/e2e.mjs"
+  }
+}

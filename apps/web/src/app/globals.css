@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens from docs/DESIGN.md §3.
+ * - Border & Line, Background and White-Off hex values are TBD in DESIGN.md. Until confirmed,
+ *   borders use Primary Lighter and the app background uses Primary Lightest (both existing tokens).
+ * - Typography is TBD: the system UI font stack is used rather than inventing a brand font.
+ * - Secondary/Tertiary "Default" fail text contrast on white (2.3:1 / 3.8:1), so status TEXT uses the
+ *   Dark shades; Default shades are used for fills, dots and icons only.
+ */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+
+  --color-primary-dark: #0b41a8;
+  --color-primary: #1b60e0;
+  --color-primary-highlight: #4685fb;
+  --color-primary-light: #c6d9fa;
+  --color-primary-lighter: #e3ecfd;
+  --color-primary-lightest: #f1f6fe;
+
+  --color-secondary-dark: #335f1b;
+  --color-secondary: #66bf36;
+  --color-secondary-highlight: #7ccc50;
+  --color-secondary-light: #dbf1cf;
+  --color-secondary-lighter: #edf8e7;
+  --color-secondary-lightest: #f6fdf3;
+
+  --color-tertiary-dark: #963216;
+  --color-tertiary: #e45412;
+  --color-tertiary-highlight: #f68d41;
+  --color-tertiary-light: #f9b678;
+  --color-tertiary-lighter: #fcd5ac;
+  --color-tertiary-lightest: #fff6ed;
+
+  --color-error-dark: #991b1b;
+  --color-error: #b91c1c;
+  --color-error-highlight: #ef4444;
+  --color-error-light: #f87171;
+  --color-error-lighter: #fecaca;
+  --color-error-lightest: #fef2f2;
+
+  --color-title: #0b1528;
+  --color-body: #2b3e64;
+  --color-label: #8a9abf;
+  --color-disabled: #d4dced;
+
+  /* Stand-ins until DESIGN.md confirms Border & Line / Background. */
+  --color-line: #e3ecfd;
+  --color-canvas: #f1f6fe;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body { @apply bg-canvas text-body antialiased; }
+
+:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

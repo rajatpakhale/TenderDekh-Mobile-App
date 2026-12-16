@@ -1,0 +1,162 @@
+# TenderDekho — Implementation Notes
+
+**Status:** First implementation pass — 16 December 2026.
+**Scope of this pass:** web user journey (Welcome → onboarding → Discover → guided tour → detail, Tracked,
+Pipeline, Alerts, Profile), the REST API behind it, the database schema, and a sync-worker skeleton.
+
+This file records what was actually built, the decisions taken while building it, and every assumption
+that still needs confirming. Product scope is defined by [`PRODUCT.md`](PRODUCT.md) and
+[`Tender.md`](Tender.md); visual rules by [`DESIGN.md`](DESIGN.md).
+
+---
+
+## 1. Codebase origin
+
+No existing repository was available, so this is a **new codebase** built from the three documents.
+It follows the proposed structure in `Tender.md` §8, **not** the paths named in `PRODUCT.md`:
+
+| PRODUCT.md says | Built as | Note |
+| --- | --- | --- |
+| Web client in `public/`, served by the API process | `apps/web` (Next.js, proxies `/api` to the API) | Follows `Tender.md` §8 technology direction |
+| Expo mobile client in `mobile/` | **Not built yet** | Planned as `apps/mobile` |
+| `services/api`, `services/sync-worker`, `db/migrations` | Same paths | — |
+| Root scripts `start:api`, `start:sync`, `sync:once`, `migrate` | Same names | Plus `dev`, `dev:web`, `seed:dev`, `test:e2e` |
+
+`PRODUCT.md` was saved unchanged. Its path references should be updated once this structure is approved.
+
+## 2. Stage status
+
+| Stage | Status |
+| --- | --- |
+| 1. Inspect repository | Not possible — no repository existed. Built from docs instead. |
+| 2. Welcome, auth, guest | Done. Google sign-in is implemented but **untested end-to-end** (see §6). Demo login works in dev. |
+| 3. Two-step onboarding | Done, with inline validation, preserved values and “Skip for now” (PRODUCT.md §4.2). |
+| 4. Discover dashboard | Done: search, quick filters, district / category / sub-trade, sort, result count, cards, pagination. |
+| 5. Guided tour | Done: 10 steps, Next / Back / Skip / Finish, Esc, persistence, replay, mobile layout. |
+| 6. Tracked / Pipeline / Alerts / Profile | Done against the API built here. |
+| 7. Responsive, accessibility, edge cases | Automated checks pass (see §8). No manual screen-reader audit yet. |
+
+## 3. Stack as built
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Monorepo | pnpm workspaces | As proposed in Tender.md |
+| Web | Next.js 16 (App Router) + React 19 + TypeScript | As proposed |
+| Styling | Tailwind CSS 4, tokens in `apps/web/src/app/globals.css` | Tokens copied exactly from DESIGN.md §3 |
+| Components | Hand-built, small (`apps/web/src/components/ui`) | shadcn/ui was only proposed; avoided the extra dependency while the design system is still TBD |
+| Icons | `lucide-react` only | DESIGN.md §6 |
+| Server state | TanStack Query 5 | As proposed |
+| Forms | Plain React state + shared Zod schemas | React Hook Form not needed for two short forms; easy to add later |
+| API | Fastify 5 + `pg` | As proposed |
+| DB access | Plain SQL + `pg` | Drizzle was only proposed; plain SQL keeps the migrations in `db/migrations` the single source of truth. Revisit if wanted. |
+| Database | PostgreSQL (developed on 16; schema uses nothing newer than 15) | PRODUCT.md says 15 |
+| Shared code | `packages/shared`: taxonomy, Zod schemas, API types, formatting, tokens | Ready for the Expo app to reuse |
+| Tour | Custom component, no library | Needed real DOM targets, mobile layout and persistence control |
+
+## 4. Decisions taken while building (please confirm)
+
+1. **Preference match is blue, not green.** DESIGN.md says green must not imply eligibility. The match
+   meter uses Primary blue, is always labelled “preference match”, and its popover says it is not an
+   eligibility check. Green is used for “Open” and “Tracked”.
+2. **Status text uses the Dark colour shades.** Secondary and Tertiary Default fail text contrast on white
+   (2.3:1 and 3.8:1). Default shades are kept for fills, dots and icons.
+3. **Stand-ins for TBD neutrals.** Border & Line uses Primary Lighter `#E3ECFD`; the app background uses
+   Primary Lightest `#F1F6FE`. Replace them in `globals.css` (`--color-line`, `--color-canvas`) when confirmed.
+4. **Typography is the system UI font stack**, because DESIGN.md leaves the font as TBD. Sizes come from
+   Tailwind's default scale.
+5. **Radius:** 8 px for controls, 12–16 px for cards. Not specified anywhere — assumed.
+6. **Lucide names:** current Lucide versions use `Funnel`, `TriangleAlert` and `CircleCheck` for DESIGN.md's
+   `filter`, `alert-triangle` and `check-circle`. All mapped icons were checked against the installed package.
+7. **Logo:** a placeholder wordmark (Lucide `Landmark` icon + “TenderDekho”). No logo asset was supplied.
+8. **Discover shows open tenders only.** Closed and cancelled tenders are excluded from Discover. They remain
+   reachable from Tracked, Alerts and direct links, where they show a closed or cancelled banner.
+9. **Untracking a pipeline tender removes it from the pipeline** (one row holds both). A confirmation dialog
+   warns first. There is no separate “remove from pipeline” endpoint because none is documented.
+10. **Guests can see Alerts**; PRODUCT.md only restricts track, pipeline and preferences.
+11. **Fit % sort** is disabled until the user has saved preferences.
+
+## 5. Assumptions that need confirming
+
+### Preference-match formula (PROVISIONAL)
+No formula has been approved (Tender.md §9, §13). The formula built here lives in one place,
+`services/api/src/tenders-sql.ts` (`MATCH_WEIGHTS`):
+
+- category 50, district 30, sub-trade 20;
+- a criterion only counts if the user has set it; the result is normalised to 0–100;
+- “district” means the user's home district plus any extra preferred districts.
+
+### Data fields (ASSUMED until the TenderProcure mapping is known)
+Marked `ASSUMED` in `db/migrations/001_init.sql`:
+- `category` and `sub_trades` on tenders, using the taxonomy slugs;
+- `milestones` as JSON `[{label, at}]`;
+- `corrigendum_count`, `latest_corrigendum_at`, `latest_corrigendum_note` — the alerts feed and corrigendum
+  banner depend on these;
+- `source_status` values `cancelled` / `withdrawn`.
+
+### Taxonomy
+`packages/shared/src/taxonomy.ts`, served through `GET /api/config`:
+- 36 Maharashtra districts, using current official names (Ahilyanagar, Chhatrapati Sambhajinagar, Dharashiv);
+- 8 categories from PRODUCT.md;
+- sub-trades limited to those named in PRODUCT.md §3. This list is almost certainly incomplete.
+
+### Alert windows
+“Closing soon” means closing within 3 days; corrigenda are shown for 14 days. Both can be changed with
+`ALERT_CLOSING_SOON_DAYS` and `ALERT_CORRIGENDUM_LOOKBACK_DAYS`. Alerts have no read/unread state, because
+that needs a new table and isn't in the documented data model.
+
+## 6. Not implemented / pending
+
+| Item | Why |
+| --- | --- |
+| TenderProcure list / detail / departments jobs | The API's auth header, parameters and response shape aren't documented. The worker skeleton schedules the jobs, handles 429 / `Retry-After` and records `sync_runs`, but each job records a clear failure instead of pretending to sync. |
+| Google sign-in, end to end | Implemented with Google Identity Services and server-side ID-token verification (`google-auth-library`). Not tested: it needs a `GOOGLE_CLIENT_ID`, and this build environment can't reach `accounts.google.com`. Without a client ID the button is shown disabled with an explanation. |
+| Expo mobile app, `/auth/mobile/start` | Out of this pass; the web app was prioritised. `packages/shared` is ready to be reused. |
+| Department autocomplete | Table exists; there's no endpoint or UI yet. |
+| Push / SMS / WhatsApp alerts | Out of scope (PRODUCT.md). Preferences are saved and the UI says delivery isn't available. |
+| More pipeline stages | Only `shortlisted` (DB check constraint and UI). |
+| Unit / integration test suites | Only the Playwright journey script exists so far. |
+| Deployment, monitoring, backups | Not started (Milestone 6). |
+
+## 7. Guided tour
+
+- **Steps:** `apps/web/src/components/tour/steps.ts`. The copy is exactly as briefed. Targets are real
+  elements marked `data-tour="…"`.
+- **Autostart:** signed in, `onboardingComplete` true, no saved tour state, on Discover, once per browser
+  session. Never for guests.
+- **Persistence:** `user_preferences.ui.tour = {status: completed|skipped, version, at}` via `PATCH /api/me`,
+  so it follows the user across devices. `localStorage` is a fallback for guests or a failed save; that
+  fallback is per-browser, so the autostart could reappear on another device.
+- **Resume:** the current step is kept in `sessionStorage`. Leaving Discover pauses the tour, and
+  “Take a tour” resumes it. Profile → “Replay tour” starts from step 1.
+- **Layout:** positions are measured, never hardcoded, and recomputed on resize, scroll and element
+  resize. Off-screen targets are scrolled into view first. Targets taller than the screen (a tender card on
+  a phone) are scrolled to the top and the spotlight is clipped so the tooltip never covers it. A step whose
+  target is missing (no results, no preferences) shows centred with an explanation instead of breaking.
+- **Accessibility:** `role="dialog"`, focus moves into the tooltip and is trapped there, Esc skips, focus is
+  restored on close, and the step number is announced. Reduced-motion turns off the smooth scrolling and
+  transitions.
+- **Bump `TOUR_VERSION`** to show a changed tour to users who have already completed it.
+
+## 8. Verification
+
+`node scripts/e2e.mjs` needs the API, the web app and seeded fixtures running. It runs 68 checks across
+desktop (1366×860), iPhone 13 and a reduced-motion context, all passing as of this pass:
+
+- the welcome screen and the guest sign-in prompt;
+- onboarding validation and preserved values;
+- the tour starting, all 10 steps fitting inside the viewport on desktop and mobile, Back / Skip / Esc /
+  Finish, persistence, and no restart after a refresh;
+- search, quick filters, district filter, no-results state and Fit % sort;
+- tracking, detail tabs, adding to the pipeline, and the Pipeline, Tracked and Alerts pages;
+- closed and unknown-tender states;
+- no horizontal overflow on mobile and no console errors.
+
+Screenshots are written to `scripts/screenshots/` (git-ignored).
+
+## 9. Development fixtures
+
+`pnpm seed:dev` loads 16 **sample** tenders. They have `is_dev_fixture = true`, source portal
+`dev-fixture`, `DEV-FIX-` ids, “(sample)” in the authority name and no source URL. They include
+deliberately missing fields, one closed tender, one cancelled tender and two with corrigenda. The UI shows a
+“Development sample data” banner and a “Sample data” badge for them. The seed refuses to run when
+`NODE_ENV=production`.
