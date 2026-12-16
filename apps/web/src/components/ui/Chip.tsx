@@ -10,8 +10,8 @@ export function Chip({ selected, icon, children, className, ...rest }: ButtonHTM
       type="button"
       aria-pressed={selected}
       className={cn(
-        'inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors whitespace-nowrap',
-        selected ? 'border-primary bg-primary-lighter text-primary-dark' : 'border-primary-light bg-white text-body hover:bg-primary-lightest',
+        'inline-flex h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors whitespace-nowrap',
+        selected ? 'border-title bg-title text-white' : 'border-primary-lighter bg-white text-title shadow-sm hover:bg-primary-lightest',
         className,
       )}
       {...rest}

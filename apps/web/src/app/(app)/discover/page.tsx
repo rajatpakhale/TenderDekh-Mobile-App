@@ -3,7 +3,8 @@ import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, SearchX, X } from 'lucide-react';
-import { AdvancedFilters, QuickFilters, SearchBar, SortSelect, type Filters } from '@/components/DiscoverFilters';
+import { AdvancedFilters, QuickFilters, SearchBar, SortSelect, rangeLabel, type Filters } from '@/components/DiscoverFilters';
+import { ProfileCompletionCard } from '@/components/ProfileCompletion';
 import { DataFreshness, SampleDataBanner } from '@/components/DataNotices';
 import { TenderCard } from '@/components/TenderCard';
 import { Button } from '@/components/ui/Button';
@@ -42,7 +43,10 @@ function Discover() {
     category: sp.get('category') ?? '',
     subTrades: (sp.get('subTrades') ?? '').split(',').filter(Boolean),
     sort: sp.get('sort') ?? 'newest',
+    value: sp.get('value') ?? '',
   };
+  const myRange = me && (me.business.preferredValueMin != null || me.business.preferredValueMax != null)
+    ? { min: me.business.preferredValueMin, max: me.business.preferredValueMax } : null;
   const page = Math.max(1, Number(sp.get('page')) || 1);
   const fitAvailable = !!me && (me.preferences.categories.length > 0 || !!me.user.district);
 
@@ -71,10 +75,14 @@ function Discover() {
     if (f.district) p.set('district', f.district);
     if (f.category) p.set('category', f.category);
     if (f.subTrades.length) p.set('subTrades', f.subTrades.join(','));
+    if (f.value === 'mine' && myRange) {
+      if (myRange.min != null) p.set('minValue', String(myRange.min));
+      if (myRange.max != null) p.set('maxValue', String(myRange.max));
+    }
     p.set('sort', f.sort === 'fit' && !fitAvailable ? 'newest' : f.sort);
     p.set('page', String(page));
     return p;
-  }, [sp.toString(), fitAvailable]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sp.toString(), fitAvailable, myRange?.min, myRange?.max]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tenders = useTenders(apiParams);
 
@@ -87,39 +95,37 @@ function Discover() {
   if (f.district) active.push({ key: 'district', label: districtName(cfg.data, f.district)!, clear: { district: '' } });
   if (f.category) active.push({ key: 'category', label: categoryName(cfg.data, f.category)!, clear: { category: '', subTrades: [] } });
   for (const s of f.subTrades) active.push({ key: `sub-${s}`, label: subTradeName(cfg.data, s), clear: { subTrades: f.subTrades.filter((x) => x !== s) } });
-  const advancedCount = [f.district, f.category].filter(Boolean).length + f.subTrades.length;
+  if (f.value === 'mine' && myRange) active.push({ key: 'value', label: `Value ${rangeLabel(myRange)}`, clear: { value: '' } });
+  const advancedCount = [f.district, f.category, f.value === 'mine' && myRange ? 'v' : ''].filter(Boolean).length + f.subTrades.length;
   const clearAll = () => {
     pending.current = f.sort !== 'newest' ? `sort=${f.sort}` : '';
     router.replace(f.sort !== 'newest' ? `${pathname}?sort=${f.sort}` : pathname, { scroll: false });
   };
 
   const data = tenders.data;
-  const onboardingPending = me && !me.user.onboardingComplete;
 
   return (
     <div data-tour="discover-main" className="flex flex-col gap-5">
       <div>
-        <h1 data-tour="discover-heading" className="text-2xl font-bold text-title sm:text-3xl">Discover tenders</h1>
-        <p className="mt-1 text-sm sm:text-base">Find government opportunities relevant to your business.</p>
+        <h1 data-tour="discover-heading" className="text-[2rem] font-semibold leading-[1.1] tracking-tight text-title sm:text-[2.6rem]">
+          Discover <span className="text-body/45">tenders</span>
+        </h1>
+        <p className="mt-2 text-sm sm:text-base">Find government opportunities relevant to your business.</p>
       </div>
 
-      {onboardingPending && (
-        <div className="flex flex-col gap-3 rounded-xl border border-primary-light bg-primary-lighter p-4 text-sm sm:flex-row sm:items-center">
-          <p className="flex-1 text-primary-dark"><strong>Finish setting up your profile</strong> to see preference matches and sort by fit.</p>
-          <Link href="/onboarding" className="inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 font-semibold text-white">Complete setup</Link>
-        </div>
-      )}
+      {me && <ProfileCompletionCard me={me} />}
 
       <SampleDataBanner />
       <SearchBar value={f.q} onChange={(q) => set({ q })} />
       <QuickFilters cfg={cfg.data} value={f.quick} onChange={(quick) => set({ quick })} />
-      <AdvancedFilters cfg={cfg.data} f={f} set={set} activeCount={advancedCount} />
+      <AdvancedFilters cfg={cfg.data} f={f} set={set} activeCount={advancedCount} myRange={myRange} />
+      {f.value === 'mine' && myRange && <p className="-mt-2 text-xs text-body">Tenders without a stated value are hidden while the value filter is on.</p>}
 
       {active.length > 0 && (
         <div className="flex flex-wrap items-center gap-2" aria-label="Active filters">
           {active.map((a) => (
             <button key={a.key} type="button" onClick={() => set(a.clear)} aria-label={`Remove filter ${a.label}`}
-              className="inline-flex h-9 items-center gap-1 rounded-full bg-primary-lighter pl-3 pr-2 text-sm font-medium text-primary-dark hover:bg-primary-light">
+              className="inline-flex h-10 items-center gap-1 rounded-full bg-title pl-4 pr-2.5 text-sm font-medium text-white hover:bg-body">
               {a.label}<X aria-hidden className="size-4" />
             </button>
           ))}
@@ -127,9 +133,9 @@ function Discover() {
         </div>
       )}
 
-      <div className="flex flex-col gap-2 border-b border-line pb-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-sm font-semibold text-title" aria-live="polite">
+          <p className="text-lg font-semibold text-title" aria-live="polite">
             {data ? `${data.total.toLocaleString('en-IN')} open tender${data.total === 1 ? '' : 's'}` : 'Loading tenders…'}
             {tenders.isFetching && data && <span className="ml-2 font-normal text-body/70">Updating…</span>}
           </p>

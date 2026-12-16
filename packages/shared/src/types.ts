@@ -1,5 +1,6 @@
 import type { Category, District, SubTrade } from './taxonomy';
 import type { TourState } from './schemas';
+import type { BusinessProfile } from './business';
 
 export type TenderStatus = 'open' | 'closing_soon' | 'closed' | 'cancelled' | 'unknown';
 
@@ -86,6 +87,7 @@ export interface MeResponse {
     alerts: { closingSoon: boolean; corrigendum: boolean; whatsappDigest: boolean };
     ui: { tour?: TourState | null; onboardingSkippedAt?: string | null };
   };
+  business: BusinessProfile;
   counts: { tracked: number; pipeline: number };
 }
 
@@ -97,6 +99,13 @@ export interface ConfigResponse {
   sortOptions: { value: string; label: string }[];
   pipelineStages: { value: string; label: string }[];
   experienceBands: { value: string; label: string }[];
+  business: {
+    firmTypes: { value: string; label: string }[];
+    turnoverBands: { value: string; label: string }[];
+    contractBands: { value: string; label: string }[];
+    valueSteps: { value: number; label: string }[];
+    languages: { value: string; label: string }[];
+  };
   highValueThreshold: number;
   auth: { googleClientId: string | null; demoLoginEnabled: boolean };
   alertWindows: { closingSoonDays: number; corrigendumLookbackDays: number };

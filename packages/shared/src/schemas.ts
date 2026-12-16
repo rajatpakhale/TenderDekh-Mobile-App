@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CATEGORIES, DISTRICTS } from './taxonomy';
+import { businessPatchSchema } from './business';
 
 const districtSlugs = DISTRICTS.map((d) => d.slug) as [string, ...string[]];
 const categorySlugs = CATEGORIES.map((c) => c.slug) as [string, ...string[]];
@@ -51,6 +52,7 @@ export const updateMeSchema = z
       whatsappDigest: z.boolean(),
     }),
     onboardingComplete: z.boolean(),
+    business: businessPatchSchema,
     ui: z.object({
       tour: tourStateSchema.nullable().optional(),
       onboardingSkippedAt: z.string().nullable().optional(),
@@ -75,6 +77,8 @@ export const tenderQuerySchema = z.object({
     .transform((v) => (v ? v.split(',').filter(Boolean) : []))
     .pipe(z.array(z.enum(subTradeSlugs))),
   sort: z.enum(['newest', 'closing', 'value', 'fit']).default('newest'),
+  minValue: z.coerce.number().nonnegative().optional(),
+  maxValue: z.coerce.number().positive().optional(),
   page: z.coerce.number().int().min(1).max(500).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20),
 });

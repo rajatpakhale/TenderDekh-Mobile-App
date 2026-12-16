@@ -29,13 +29,13 @@ export default function TenderDetailPage({ params }: { params: Promise<{ id: str
     return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   }
   if (!q.data) {
-    return <div className="flex flex-col gap-4" aria-busy><Skeleton className="h-5 w-32" /><Skeleton className="h-16 w-full rounded-xl" /><Skeleton className="h-8 w-3/4" /><Skeleton className="h-40 w-full rounded-2xl" /></div>;
+    return <div className="flex flex-col gap-4" aria-busy><Skeleton className="h-5 w-32" /><Skeleton className="h-16 w-full rounded-3xl" /><Skeleton className="h-8 w-3/4" /><Skeleton className="h-40 w-full rounded-3xl" /></div>;
   }
   return <Detail t={q.data} />;
 }
 
 function DeadlineBanner({ t }: { t: TenderDetail }) {
-  const base = 'flex items-start gap-3 rounded-xl border p-4 text-sm';
+  const base = 'flex items-start gap-3 rounded-3xl border p-4 text-sm';
   if (t.status === 'cancelled') return <div role="status" className={cn(base, 'border-error-lighter bg-error-lightest text-error-dark')}><Ban aria-hidden className="mt-0.5 size-5 shrink-0" /><p><strong>Cancelled at source.</strong> The source portal lists this tender as {t.sourceStatus ?? 'cancelled'}.</p></div>;
   if (t.status === 'closed') return <div role="status" className={cn(base, 'border-disabled bg-white text-body')}><Lock aria-hidden className="mt-0.5 size-5 shrink-0" /><p><strong>This tender closed {relativeTime(t.closingAt!)}</strong> on {formatDateTime(t.closingAt)}. Bids can no longer be submitted.</p></div>;
   if (!t.closingAt) return <div role="status" className={cn(base, 'border-line bg-white')}><Info aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" /><p>The closing date isn&apos;t stated in the synced data. Check the official notice.</p></div>;
@@ -89,17 +89,17 @@ function Detail({ t }: { t: TenderDetail }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/discover" className="inline-flex h-10 w-fit items-center gap-1.5 rounded-lg pr-2 text-sm font-semibold text-primary-dark hover:underline"><ArrowLeft aria-hidden className="size-4" />Back to Discover</Link>
+      <Link href="/discover" className="inline-flex h-11 w-fit items-center gap-1.5 rounded-full bg-white pl-3 pr-4 shadow-sm text-sm font-semibold text-primary-dark hover:bg-primary-lightest"><ArrowLeft aria-hidden className="size-4" />Back to Discover</Link>
 
       <DeadlineBanner t={t} />
       {t.latestCorrigendumAt && (
-        <div className="flex items-start gap-3 rounded-xl border border-tertiary-lighter bg-white p-4 text-sm">
+        <div className="flex items-start gap-3 rounded-3xl border border-tertiary-lighter bg-white p-4 text-sm">
           <FileWarning aria-hidden className="mt-0.5 size-5 shrink-0 text-tertiary-dark" />
           <p><strong className="text-tertiary-dark">Corrigendum issued {formatDate(t.latestCorrigendumAt)}.</strong> {t.latestCorrigendumNote ?? 'Check the official notice for what changed.'}</p>
         </div>
       )}
 
-      <section className="rounded-2xl border border-line bg-white p-5 sm:p-6" aria-labelledby="tender-title">
+      <section className="card p-5 sm:p-6" aria-labelledby="tender-title">
         <div className="flex flex-wrap items-center gap-2">
           <TenderStatusBadge status={t.status} />
           {t.isDevFixture && <Badge tone="attention">Sample data — not a real tender</Badge>}
@@ -113,7 +113,7 @@ function Detail({ t }: { t: TenderDetail }) {
           <span className="inline-flex items-center gap-1.5"><MapPin aria-hidden className="size-4 text-body/70" />{[t.location, districtName(cfg, t.district)].filter(Boolean).join(', ') || 'Location not stated'}</span>
         </div>
 
-        <dl className="mt-5 grid grid-cols-2 gap-4 rounded-xl bg-primary-lightest p-4 sm:grid-cols-3">
+        <dl className="mt-5 grid grid-cols-2 gap-4 rounded-2xl bg-primary-lightest p-4 sm:grid-cols-3">
           {meta.map(([k, v]) => (
             <div key={k}><dt className="text-xs text-body/80">{k}</dt><dd className={cn('mt-0.5 text-sm font-bold', v ? 'text-title' : 'font-normal text-body/70')}>{v ?? 'Not stated'}</dd></div>
           ))}
@@ -126,7 +126,7 @@ function Detail({ t }: { t: TenderDetail }) {
             {t.inPipeline ? 'In your bid pipeline' : 'Add to Bid Pipeline'}
           </Button>
           {t.sourceUrl ? (
-            <a href={t.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-primary-light px-5 font-semibold text-primary-dark hover:bg-primary-lightest">
+            <a href={t.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-primary-lighter bg-white shadow-sm px-5 font-semibold text-primary-dark hover:bg-primary-lightest">
               Open on source portal<ExternalLink aria-hidden className="size-4" /><span className="sr-only">(opens in a new tab)</span>
             </a>
           ) : (
@@ -137,13 +137,13 @@ function Detail({ t }: { t: TenderDetail }) {
       </section>
 
       <section className="grid gap-4 md:grid-cols-2" aria-label="Relevance and eligibility">
-        <div className="rounded-2xl border border-line bg-white p-5">
+        <div className="card p-5">
           <h2 className="font-bold text-title">Preference match</h2>
           {t.match ? (
             <div className="mt-2"><PreferenceMatchIndicator match={t.match} /><p className="mt-1 text-xs text-body/80">Based on your saved categories, district and sub-trades.</p></div>
           ) : <p className="mt-2 text-sm text-body/80">Sign in and save your work preferences to see how this tender matches them.</p>}
         </div>
-        <div className="rounded-2xl border border-line bg-white p-5">
+        <div className="card p-5">
           <h2 className="font-bold text-title">Eligibility information</h2>
           {t.eligibilitySummary ? <p className="mt-2 text-sm">{t.eligibilitySummary}</p> : <p className="mt-2 text-sm text-body/80">Eligibility criteria aren&apos;t available in the synced data. Read the official notice.</p>}
           {t.msmeExemption != null && <p className="mt-2 text-sm"><strong>MSME exemption:</strong> {t.msmeExemption ? 'Mentioned in the notice' : 'Not offered'}</p>}
@@ -151,7 +151,7 @@ function Detail({ t }: { t: TenderDetail }) {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-white">
+      <section className="card overflow-hidden">
         <div role="tablist" aria-label="Tender information" className="flex overflow-x-auto border-b border-line px-2 [scrollbar-width:none]">
           {TABS.map((tb, i) => (
             <button key={tb.id} ref={(el) => { tabRefs.current[i] = el; }} role="tab" id={`tab-${tb.id}`} aria-selected={tab === tb.id} aria-controls={`panel-${tb.id}`} tabIndex={tab === tb.id ? 0 : -1}
@@ -203,13 +203,13 @@ function Detail({ t }: { t: TenderDetail }) {
               {[['Mandatory documents', mandatory], ['Other documents', optional] as const].map(([title, docs]) => (docs as typeof t.documents).length > 0 && (
                 <div key={title as string}>
                   <h3 className="mb-2 text-sm font-bold text-title">{title as string}</h3>
-                  <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
+                  <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line">
                     {(docs as typeof t.documents).map((d) => (
                       <li key={d.id} className="flex items-center gap-3 p-3">
                         <FileText aria-hidden className="size-5 shrink-0 text-primary" />
                         <span className="flex-1 text-sm text-title">{d.name}</span>
                         {d.url ? (
-                          <a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary-dark hover:bg-primary-lightest"><Download aria-hidden className="size-4" />Download<span className="sr-only"> {d.name}</span></a>
+                          <a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-primary-dark hover:bg-primary-lightest"><Download aria-hidden className="size-4" />Download<span className="sr-only"> {d.name}</span></a>
                         ) : <span className="text-xs text-body/70">File not in synced data</span>}
                       </li>
                     ))}

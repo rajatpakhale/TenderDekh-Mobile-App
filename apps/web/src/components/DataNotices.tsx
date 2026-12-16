@@ -19,7 +19,7 @@ export function SampleDataBanner() {
   const { data } = useSyncStatus();
   if (!data?.devFixtureCount) return null;
   return (
-    <div role="note" className="flex items-start gap-3 rounded-xl border border-tertiary-lighter bg-tertiary-lightest p-3 text-sm text-tertiary-dark">
+    <div role="note" className="flex items-start gap-3 rounded-3xl bg-tertiary-lightest p-4 text-sm text-tertiary-dark">
       <FlaskConical aria-hidden className="mt-0.5 size-5 shrink-0" />
       <p><strong>Development sample data.</strong> {data.devFixtureCount} records marked &ldquo;Sample data&rdquo; are fixtures for building and testing the app. They are not real tenders.</p>
     </div>

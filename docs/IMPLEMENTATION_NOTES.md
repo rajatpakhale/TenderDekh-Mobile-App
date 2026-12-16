@@ -30,7 +30,7 @@ It follows the proposed structure in `Tender.md` §8, **not** the paths named in
 | --- | --- |
 | 1. Inspect repository | Not possible — no repository existed. Built from docs instead. |
 | 2. Welcome, auth, guest | Done. Google sign-in is implemented but **untested end-to-end** (see §6). Demo login works in dev. |
-| 3. Two-step onboarding | Done, with inline validation, preserved values and “Skip for now” (PRODUCT.md §4.2). |
+| 3. Onboarding | Done. Now **three steps** with a business profile (approved change, Tender.md §4.2): inline validation, preserved values, an optional step 2 with “Skip this step”, and “Skip for now”. |
 | 4. Discover dashboard | Done: search, quick filters, district / category / sub-trade, sort, result count, cards, pagination. |
 | 5. Guided tour | Done: 10 steps, Next / Back / Skip / Finish, Esc, persistence, replay, mobile layout. |
 | 6. Tracked / Pipeline / Alerts / Profile | Done against the API built here. |
@@ -64,7 +64,7 @@ It follows the proposed structure in `Tender.md` §8, **not** the paths named in
    Primary Lightest `#F1F6FE`. Replace them in `globals.css` (`--color-line`, `--color-canvas`) when confirmed.
 4. **Typography is the system UI font stack**, because DESIGN.md leaves the font as TBD. Sizes come from
    Tailwind's default scale.
-5. **Radius:** 8 px for controls, 12–16 px for cards. Not specified anywhere — assumed.
+5. **Radius and layout:** now set by the approved visual layout language (DESIGN.md §13a): 24 px cards, pill buttons, 16 px controls.
 6. **Lucide names:** current Lucide versions use `Funnel`, `TriangleAlert` and `CircleCheck` for DESIGN.md's
    `filter`, `alert-triangle` and `check-circle`. All mapped icons were checked against the installed package.
 7. **Logo:** a placeholder wordmark (Lucide `Landmark` icon + “TenderDekho”). No logo asset was supplied.
@@ -74,6 +74,15 @@ It follows the proposed structure in `Tender.md` §8, **not** the paths named in
    warns first. There is no separate “remove from pipeline” endpoint because none is documented.
 10. **Guests can see Alerts**; PRODUCT.md only restricts track, pipeline and preferences.
 11. **Fit % sort** is disabled until the user has saved preferences.
+12. **Business profile validation is format-only.** GSTIN is uppercased and its check digit verified; Udyam
+    must match `UDYAM-XX-00-0000000`; the PIN code must be a Maharashtra one (40–44). Nothing is checked against
+    GST, Udyam or DPIIT systems, and the UI says so.
+13. **WhatsApp consent** is off by default, needs a mobile number, and is stored with `whatsapp_consent_at`.
+    The timestamp is kept while consent stays on and cleared when it is withdrawn. Nothing is sent.
+14. **“My range” value filter** on Discover uses the profile's preferred value range. Tenders without a stated
+    value are hidden while it is on, and the page says so.
+15. **Profile completion card** (green highlight) counts 4 sections: business details, registrations,
+    capacity, work preferences. It is shown until all are filled in; registrations and capacity remain optional.
 
 ## 5. Assumptions that need confirming
 
@@ -114,6 +123,7 @@ that needs a new table and isn't in the documented data model.
 | Department autocomplete | Table exists; there's no endpoint or UI yet. |
 | Push / SMS / WhatsApp alerts | Out of scope (PRODUCT.md). Preferences are saved and the UI says delivery isn't available. |
 | More pipeline stages | Only `shortlisted` (DB check constraint and UI). |
+| Business-profile retention and privacy policy | GSTIN, Udyam, turnover and address are business data stored in plain columns. No retention period, export or deletion flow is defined yet. This needs a decision before production. |
 | Unit / integration test suites | Only the Playwright journey script exists so far. |
 | Deployment, monitoring, backups | Not started (Milestone 6). |
 
@@ -139,11 +149,13 @@ that needs a new table and isn't in the documented data model.
 
 ## 8. Verification
 
-`node scripts/e2e.mjs` needs the API, the web app and seeded fixtures running. It runs 68 checks across
+`node scripts/e2e.mjs` needs the API, the web app and seeded fixtures running. It runs 85 checks across
 desktop (1366×860), iPhone 13 and a reduced-motion context, all passing as of this pass:
 
 - the welcome screen and the guest sign-in prompt;
-- onboarding validation and preserved values;
+- 3-step onboarding: required-field, PIN, GSTIN checksum and value-range validation; preserved values; WhatsApp
+  consent off by default; the whole business profile stored in one save;
+- the “My range” value filter, Profile section saves (Udyam uppercased) and a stable consent timestamp;
 - the tour starting, all 10 steps fitting inside the viewport on desktop and mobile, Back / Skip / Esc /
   Finish, persistence, and no restart after a refresh;
 - search, quick filters, district filter, no-results state and Fit % sort;

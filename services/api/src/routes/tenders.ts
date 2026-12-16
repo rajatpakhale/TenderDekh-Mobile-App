@@ -45,6 +45,8 @@ export async function tenderRoutes(app: FastifyInstance) {
     if (f.quick === 'today') where.push(`t.published_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')`);
     if (f.quick === '7d') where.push(`t.published_at >= now() - interval '7 days'`);
     if (f.quick === 'high') add((n) => `t.estimated_value >= ${n}`, HIGH_VALUE_THRESHOLD);
+    if (f.minValue != null) add((n) => `t.estimated_value >= ${n}`, f.minValue);
+    if (f.maxValue != null) add((n) => `t.estimated_value <= ${n}`, f.maxValue);
     if (f.district) add((n) => `t.district = ${n}`, f.district);
     if (f.category) add((n) => `t.category = ${n}`, f.category);
     if (f.subTrades.length) add((n) => `t.sub_trades && ${n}::text[]`, f.subTrades);

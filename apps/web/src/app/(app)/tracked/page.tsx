@@ -12,7 +12,7 @@ export default function TrackedPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-bold text-title">Tracked tenders</h1>
+        <h1 className="text-[2rem] font-semibold leading-tight text-title sm:text-[2.6rem]">Tracked <span className="text-body/45">tenders</span></h1>
         <p className="mt-1 text-sm">Tenders you&apos;ve saved to revisit. Closed tenders stay here so you keep a record.</p>
       </div>
       {me.isLoading ? <TenderCardSkeleton /> : !me.data ? (
@@ -21,10 +21,10 @@ export default function TrackedPage() {
         <div className="flex flex-col gap-4"><TenderCardSkeleton /><TenderCardSkeleton /></div>
       ) : q.data.items.length === 0 ? (
         <EmptyState icon={<Bookmark aria-hidden className="size-6" />} title="No tracked tenders yet" description="Use Track on any tender card to save it here."
-          action={<Link href="/discover" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-white">Discover tenders</Link>} />
+          action={<Link href="/discover" className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-dark">Discover tenders</Link>} />
       ) : (
         <>
-          <p className="text-sm font-semibold text-title">{q.data.items.length} tracked</p>
+          <p className="text-lg font-semibold text-title">{q.data.items.length} tracked</p>
           <ul className="flex flex-col gap-4">{q.data.items.map((t) => <li key={t.id}><TenderCard tender={t} /></li>)}</ul>
         </>
       )}

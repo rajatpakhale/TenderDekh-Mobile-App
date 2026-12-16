@@ -19,8 +19,8 @@ export function Dialog({ open, onClose, title, description, children, sheet }: {
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="dialog-title"
       className={sheet
-        ? 'mx-auto mb-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-2xl border border-line bg-white p-0 text-body shadow-xl backdrop:bg-title/50 sm:m-auto sm:w-[min(28rem,calc(100vw-2rem))] sm:rounded-2xl'
-        : 'm-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-0 text-body shadow-xl backdrop:bg-title/50'}
+        ? 'mx-auto mb-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-[1.75rem] border-0 bg-white p-0 text-body shadow-xl backdrop:bg-title/50 sm:m-auto sm:w-[min(28rem,calc(100vw-2rem))] sm:rounded-3xl'
+        : 'm-auto w-[min(28rem,calc(100vw-2rem))] rounded-3xl border-0 bg-white p-0 text-body shadow-xl backdrop:bg-title/50'}
     >
       {open && (
         <div className="p-6">

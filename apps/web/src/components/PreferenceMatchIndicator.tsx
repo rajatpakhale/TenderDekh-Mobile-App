@@ -29,7 +29,7 @@ export function PreferenceMatchIndicator({ match, tourTarget }: { match: Prefere
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex h-10 items-center gap-2 rounded-lg px-2 text-sm hover:bg-primary-lightest"
+        className="inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm hover:bg-primary-lightest"
       >
         <span className="relative h-2 w-14 overflow-hidden rounded-full bg-primary-lighter" aria-hidden>
           <span className="absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${match.score}%` }} />
@@ -39,7 +39,7 @@ export function PreferenceMatchIndicator({ match, tourTarget }: { match: Prefere
         <Info aria-hidden className="size-4 text-primary" />
       </button>
       {open && (
-        <div id={id} role="dialog" aria-label="About this preference match" className="absolute bottom-12 left-0 z-20 w-72 rounded-xl border border-line bg-white p-4 text-sm shadow-lg">
+        <div id={id} role="dialog" aria-label="About this preference match" className="card absolute bottom-13 left-0 z-20 w-72 p-4 text-sm">
           <p className="font-semibold text-title">Matched against your saved preferences</p>
           <ul className="mt-2 flex flex-col gap-1.5">
             {match.criteria.map((c) => (
@@ -49,7 +49,7 @@ export function PreferenceMatchIndicator({ match, tourTarget }: { match: Prefere
               </li>
             ))}
           </ul>
-          <p className="mt-3 rounded-lg bg-tertiary-lightest p-2.5 text-xs text-tertiary-dark">
+          <p className="mt-3 rounded-2xl bg-tertiary-lightest p-2.5 text-xs text-tertiary-dark">
             This is not an eligibility check. Always read the tender&apos;s own eligibility criteria before bidding.
           </p>
         </div>

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import {
-  CATEGORIES, DISTRICTS, EXPERIENCE_BANDS, HIGH_VALUE_THRESHOLD, PIPELINE_STAGES, QUICK_FILTERS, SORT_OPTIONS,
+  CATEGORIES, CONTRACT_BANDS, DISTRICTS, FIRM_TYPES, LANGUAGES, TURNOVER_BANDS, VALUE_STEPS, EXPERIENCE_BANDS, HIGH_VALUE_THRESHOLD, PIPELINE_STAGES, QUICK_FILTERS, SORT_OPTIONS,
   type ConfigResponse, type SyncStatusResponse,
 } from '@tenderdekho/shared';
 import { config } from '../config';
@@ -24,6 +24,7 @@ export async function systemRoutes(app: FastifyInstance) {
     sortOptions: [...SORT_OPTIONS],
     pipelineStages: [...PIPELINE_STAGES],
     experienceBands: [...EXPERIENCE_BANDS],
+    business: { firmTypes: [...FIRM_TYPES], turnoverBands: [...TURNOVER_BANDS], contractBands: [...CONTRACT_BANDS], valueSteps: [...VALUE_STEPS], languages: [...LANGUAGES] },
     highValueThreshold: HIGH_VALUE_THRESHOLD,
     auth: { googleClientId: config.googleClientId, demoLoginEnabled: config.demoLoginEnabled },
     alertWindows: { closingSoonDays: config.closingSoonDays, corrigendumLookbackDays: config.corrigendumLookbackDays },

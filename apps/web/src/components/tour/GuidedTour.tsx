@@ -259,7 +259,7 @@ function TourOverlay({ index, onNext, onBack, onSkip, onFinish }: { index: numbe
       {spot && (
         <div
           aria-hidden
-          className="pointer-events-none fixed rounded-xl ring-2 ring-primary-highlight transition-all duration-200 ease-out"
+          className="pointer-events-none fixed rounded-3xl ring-2 ring-primary-highlight transition-all duration-200 ease-out"
           style={{ ...spot, boxShadow: '0 0 0 9999px rgba(11, 21, 40, 0.55)' }}
         />
       )}
@@ -269,13 +269,13 @@ function TourOverlay({ index, onNext, onBack, onSkip, onFinish }: { index: numbe
         aria-modal="true"
         aria-labelledby="tour-title"
         aria-describedby="tour-body"
-        className={cn('fixed rounded-2xl border border-line bg-white p-5 shadow-2xl transition-[top,left,opacity] duration-200 ease-out', visible ? 'opacity-100' : 'opacity-0')}
+        className={cn('fixed rounded-3xl bg-white p-5 shadow-2xl transition-[top,left,opacity] duration-200 ease-out', visible ? 'opacity-100' : 'opacity-0')}
         style={pos ?? { top: -9999, left: 0, width: 'min(360px, calc(100vw - 24px))' }}
       >
         <div className="flex items-start justify-between gap-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-primary-dark" aria-live="polite">Step {index + 1} of {total}</p>
           {!isLast && (
-            <button type="button" onClick={onSkip} aria-label="Skip tour" className="-mr-2 -mt-2 inline-flex size-10 items-center justify-center rounded-lg text-body hover:bg-primary-lightest">
+            <button type="button" onClick={onSkip} aria-label="Skip tour" className="-mr-2 -mt-2 inline-flex size-10 items-center justify-center rounded-full text-body hover:bg-primary-lightest">
               <X aria-hidden className="size-5" />
             </button>
           )}
@@ -290,9 +290,9 @@ function TourOverlay({ index, onNext, onBack, onSkip, onFinish }: { index: numbe
         </p>
         <div className="mt-5 flex items-center gap-2">
           {index === 0 ? (
-            <button type="button" onClick={onSkip} className="h-10 rounded-lg px-3 text-sm font-semibold text-primary-dark hover:bg-primary-lightest">Skip Tour</button>
+            <button type="button" onClick={onSkip} className="h-11 rounded-full px-4 text-sm font-semibold text-primary-dark hover:bg-primary-lightest">Skip Tour</button>
           ) : !isLast ? (
-            <button type="button" onClick={onBack} className="inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-primary-dark hover:bg-primary-lightest">
+            <button type="button" onClick={onBack} className="inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold text-primary-dark hover:bg-primary-lightest">
               <ArrowLeft aria-hidden className="size-4" />Back
             </button>
           ) : null}
@@ -300,7 +300,7 @@ function TourOverlay({ index, onNext, onBack, onSkip, onFinish }: { index: numbe
             ref={primaryRef}
             type="button"
             onClick={isLast ? onFinish : onNext}
-            className={cn('ml-auto inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark', isLast && 'w-full justify-center')}
+            className={cn('ml-auto inline-flex h-11 items-center gap-1.5 rounded-full bg-title px-5 text-sm font-semibold text-white hover:bg-primary-dark', isLast && 'w-full justify-center')}
           >
             {isLast ? 'Start Exploring' : 'Next'}
             {!isLast && <ArrowRight aria-hidden className="size-4" />}

@@ -177,6 +177,26 @@ and supply. - Users can refine sub-trades later through "All Categories
 
 Users can later edit their profile and preferences.
 
+> **Change approved 16 Dec 2026: three-step onboarding with a business profile.**
+> Sign-in stays Google-only. Onboarding now collects the details a contractor
+> needs for this kind of app:
+>
+> 1. **Your business** (required): the Step 1 profile fields above, plus firm
+>    name, firm type, optional designation, address and Maharashtra PIN code.
+> 2. **Registrations & capacity** (optional; can be skipped): GSTIN, Udyam
+>    number, DPIIT startup status (Yes / No / Not sure), contractor
+>    registration, turnover band, largest completed government contract
+>    band, and a preferred tender-value range. Only the format is checked
+>    (GSTIN checksum, Udyam pattern). Nothing is verified with government
+>    systems, and none of it is an eligibility check.
+> 3. **Work preferences & notifications**: categories and sub-trades as
+>    above; WhatsApp consent (off by default, needs a mobile number, and
+>    stored with a timestamp, though delivery is not built); preferred
+>    language for future messages.
+>
+> The preferred value range feeds an optional "My range" value filter on
+> Discover. Stored in `business_profiles` (`db/migrations/002_business_profile.sql`).
+
 ### 4.3 Discover, search and filters
 
 Discover loads tender records from the local PostgreSQL database through

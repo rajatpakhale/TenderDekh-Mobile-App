@@ -30,7 +30,7 @@ export function SignInPromptProvider({ children }: { children: ReactNode }) {
       {children}
       <Dialog open={!!reason} onClose={() => setReason(null)} title="Sign in to continue" description={reason ?? undefined}>
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 rounded-lg bg-primary-lightest p-3 text-sm"><Lock aria-hidden className="size-4 shrink-0 text-primary" />You can keep browsing tenders as a guest. Saving needs an account.</div>
+          <div className="flex items-center gap-3 rounded-2xl bg-primary-lightest p-3 text-sm"><span className="icon-tile size-9 shrink-0 bg-white text-primary"><Lock aria-hidden className="size-4" /></span>You can keep browsing tenders as a guest. Saving needs an account.</div>
           <GoogleSignInButton onSignedIn={after} width={300} />
           {cfg?.auth.demoLoginEnabled && (
             <Button variant="secondary" fullWidth loading={demo.isPending} onClick={() => demo.mutate(undefined, { onSuccess: after })}>Use demo contractor account (dev only)</Button>

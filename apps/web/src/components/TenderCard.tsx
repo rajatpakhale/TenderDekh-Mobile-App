@@ -24,7 +24,7 @@ export function TenderCard({ tender: t, tourTarget }: { tender: TenderSummary; t
     <article
       data-tour={tourTarget ? 'tender-card' : undefined}
       aria-labelledby={`t-${t.id}`}
-      className={cn('rounded-2xl border bg-white p-4 sm:p-5', closed ? 'border-disabled' : 'border-line hover:border-primary-light')}
+      className={cn('card p-4 sm:p-5', closed && 'opacity-90')}
     >
       <div className="flex flex-wrap items-center gap-2">
         <TenderStatusBadge status={t.status} />
@@ -43,7 +43,7 @@ export function TenderCard({ tender: t, tourTarget }: { tender: TenderSummary; t
         <span className="inline-flex items-center gap-1.5"><MapPin aria-hidden className="size-4 shrink-0 text-body/70" />{districtName(cfg, t.district) ?? 'District not stated'}</span>
       </p>
 
-      <dl className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-primary-lightest p-3 sm:grid-cols-3">
+      <dl className="mt-4 grid grid-cols-2 gap-3 rounded-2xl bg-primary-lightest p-4 sm:grid-cols-3">
         <div>
           <dt className="text-xs text-body/80">Tender value</dt>
           <dd className="mt-0.5 text-sm font-bold text-title">{value ?? NOT_STATED}</dd>
@@ -69,7 +69,7 @@ export function TenderCard({ tender: t, tourTarget }: { tender: TenderSummary; t
         {t.match ? <PreferenceMatchIndicator match={t.match} tourTarget={tourTarget} /> : <span className="text-xs text-body/80">{me ? 'Save work preferences in Profile to see a preference match.' : 'Sign in and save preferences to see a preference match.'}</span>}
         <div className="ml-auto flex items-center gap-2">
           <TrackButton tenderId={t.id} tracked={t.tracked} inPipeline={t.inPipeline} tourTarget={tourTarget} />
-          <Link href={`/tenders/${t.id}`} className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-dark">
+          <Link href={`/tenders/${t.id}`} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-dark">
             View details<ArrowRight aria-hidden className="size-4" />
           </Link>
         </div>

@@ -6,7 +6,7 @@
  * preference-match formula, alert windows); the real app never uses this file.
  */
 import {
-  CATEGORIES, DISTRICTS, EXPERIENCE_BANDS, HIGH_VALUE_THRESHOLD, PIPELINE_STAGES, QUICK_FILTERS, SORT_OPTIONS,
+  CATEGORIES, CONTRACT_BANDS, DISTRICTS, FIRM_TYPES, LANGUAGES, TURNOVER_BANDS, VALUE_STEPS, emptyBusinessProfile, EXPERIENCE_BANDS, HIGH_VALUE_THRESHOLD, PIPELINE_STAGES, QUICK_FILTERS, SORT_OPTIONS,
   tenderQuerySchema, updateMeSchema,
   type AlertItem, type ConfigResponse, type MeResponse, type PreferenceMatch, type TenderDetail, type TenderStatus, type TenderSummary,
 } from '@tenderdekho/shared';
@@ -56,11 +56,12 @@ interface State {
   signedIn: boolean;
   user: MeResponse['user'] | null;
   prefs: MeResponse['preferences'];
+  business: MeResponse['business'];
   tracked: Record<string, TrackRow>;
 }
 const KEY = 'td_demo_state_v1';
 const blank = (): State => ({
-  signedIn: false, user: null, tracked: {},
+  signedIn: false, user: null, tracked: {}, business: emptyBusinessProfile(),
   prefs: { categories: [], subTrades: [], districts: [], alerts: { closingSoon: true, corrigendum: true, whatsappDigest: false }, ui: {} },
 });
 let state: State = (() => {
@@ -134,6 +135,7 @@ const routes: [string, RegExp, Handler][] = [
     state: 'maharashtra', districts: DISTRICTS, categories: CATEGORIES, quickFilters: [...QUICK_FILTERS], sortOptions: [...SORT_OPTIONS],
     pipelineStages: [...PIPELINE_STAGES], experienceBands: [...EXPERIENCE_BANDS], highValueThreshold: HIGH_VALUE_THRESHOLD,
     auth: { googleClientId: null, demoLoginEnabled: true }, alertWindows: { closingSoonDays: CLOSING_SOON_DAYS, corrigendumLookbackDays: CORRIGENDUM_DAYS },
+    business: { firmTypes: [...FIRM_TYPES], turnoverBands: [...TURNOVER_BANDS], contractBands: [...CONTRACT_BANDS], valueSteps: [...VALUE_STEPS], languages: [...LANGUAGES] },
   })],
   ['GET', /^\/api\/sync\/status$/, () => ({ lastSuccessfulListSyncAt: null, recentRuns: [], tenderCount: ROWS.length, devFixtureCount: ROWS.length })],
 
@@ -162,6 +164,18 @@ const routes: [string, RegExp, Handler][] = [
     if (b.districts !== undefined) state.prefs.districts = b.districts;
     if (b.alerts !== undefined) state.prefs.alerts = b.alerts;
     if (b.ui !== undefined) state.prefs.ui = { ...state.prefs.ui, ...b.ui };
+    if (b.business !== undefined) {
+      const next = { ...state.business } as Record<string, unknown>;
+      for (const [k, v] of Object.entries(b.business)) next[k] = v === '' ? null : v;
+      const n = next as unknown as MeResponse['business'];
+      if (n.preferredValueMin != null && n.preferredValueMax != null && n.preferredValueMin > n.preferredValueMax) {
+        throw new ApiError(400, 'validation_failed', 'Some fields need attention.', [{ path: ['business', 'preferredValueMax'], message: 'The maximum must be higher than the minimum.' }]);
+      }
+      if (b.business.whatsappConsent !== undefined && b.business.whatsappConsent !== state.business.whatsappConsent) {
+        n.whatsappConsentAt = b.business.whatsappConsent ? new Date().toISOString() : null;
+      }
+      state.business = n;
+    }
     save();
     return me();
   }],
@@ -186,6 +200,8 @@ const routes: [string, RegExp, Handler][] = [
     if (f.quick === 'high') rows = rows.filter((r) => (r.value ?? 0) >= HIGH_VALUE_THRESHOLD);
     if (f.district) rows = rows.filter((r) => r.district === f.district);
     if (f.category) rows = rows.filter((r) => r.category === f.category);
+    if (f.minValue != null) rows = rows.filter((r) => r.value != null && r.value >= f.minValue!);
+    if (f.maxValue != null) rows = rows.filter((r) => r.value != null && r.value <= f.maxValue!);
     if (f.subTrades.length) rows = rows.filter((r) => r.subTrades.some((s) => f.subTrades.includes(s)));
     let items = rows.map(summary);
     const by = {
@@ -254,7 +270,7 @@ const routes: [string, RegExp, Handler][] = [
 function me(): MeResponse {
   const user = requireUser();
   const t = Object.values(state.tracked);
-  return { user: { ...user }, preferences: structuredClone(state.prefs), counts: { tracked: t.length, pipeline: t.filter((x) => x.inPipeline).length } };
+  return { user: { ...user }, preferences: structuredClone(state.prefs), business: structuredClone(state.business), counts: { tracked: t.length, pipeline: t.filter((x) => x.inPipeline).length } };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

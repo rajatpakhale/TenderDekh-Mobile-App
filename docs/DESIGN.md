@@ -447,6 +447,35 @@ Start with Discover because it exercises many of the core reusable
 patterns. Validate components using realistic tender records before
 expanding the library.
 
+## 13a. Visual layout language (approved 16 Dec 2026)
+
+Approved by the user from a reference screen. It sets layout and shape only;
+the colour tokens above are unchanged.
+
+-   **Canvas:** soft gradient background (Primary Lightest with faint blue
+    and green radial tints). Content sits on white cards.
+-   **Cards:** white, 24 px radius, no border, soft shadow (`card`
+    utility). The sidebar uses a translucent card (`card-soft`).
+-   **Shape:** buttons, chips, inputs-as-search and badges are fully
+    rounded pills; form controls use a 16 px radius; minimum height 44 px.
+-   **Headlines:** large two-tone page titles. The first words are Title
+    colour; the rest are Body at 45% opacity (e.g. "Discover *tenders*").
+-   **Icon tiles:** round tinted icon circles (Primary, Secondary or
+    Tertiary Lightest with the Dark shade icon) lead list rows, stat
+    tiles and quick filters.
+-   **Selected state:** a dark pill (Title colour background, white text)
+    for the active nav item, selected chips and pill radios.
+-   **Highlight card:** a green-gradient card with a full-width white pill
+    button, used only for the profile-completion prompt. It is never used
+    for an upsell or to imply eligibility.
+-   **Navigation:** a greeting pill in the top bar ("Hello, {name}!" with
+    an avatar and a menu) and round white icon buttons for Tour and
+    Alerts. On mobile, a floating white pill bottom nav: the active item
+    is a dark pill with icon and label; other items are outlined circles
+    with accessible names.
+-   **List rows:** a tinted icon circle, title and meta, and a round
+    outlined arrow button that fills dark on hover.
+
 ## 14. Open decisions
 
 The following are not fully specified by the brainstorming reference and
