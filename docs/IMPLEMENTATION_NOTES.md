@@ -192,8 +192,10 @@ TanStack Query, `lucide-react-native` icons and Noto Sans / Noto Sans Devanagari
 API and session cookie, and adds no backend or API endpoints.
 
 **Flow.** Welcome → guest or demo sign-in → the same 3-step onboarding as web → Home → guided tour →
-normal use. Bottom navigation: Home, Search, Saved, Services, Profile. Alerts sit behind the header bell.
-Saved has a Tracked / Bid Pipeline toggle, and Profile links to both.
+normal use. Bottom navigation: Home, Search, Services, Profile. Alerts sit behind the header bell.
+Saved tenders (Tracked / Bid Pipeline toggle) live inside Profile, not in the bottom bar. Home's category
+tiles are navigation, not filters: each opens that category's own page (open-tender count, sub-trade
+pills, newest open tenders, link to Search with more filters). Services opens the same page.
 
 **Decisions agreed for this pass**
 

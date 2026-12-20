@@ -58,11 +58,30 @@ export default function Profile() {
           <>
             <EmptyState icon={<UserRound size={26} color={c.primaryDark} />} title={t.signIn.signedOutTitle} body={t.signIn.profile}
               action={<Button label={t.signIn.title} onPress={() => openSignIn(t.signIn.profile)} />} />
+            <SavedRows />
             <GeneralRows signedIn={false} />
           </>
         ) : <SignedIn me={me.data} />}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Saved tenders live in Profile (not in the bottom bar): Tracked and Bid Pipeline. Guests see the sign-in state there. */
+function SavedRows({ tracked, pipeline }: { tracked?: number; pipeline?: number }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const open = (view: 'tracked' | 'pipeline') => router.push({ pathname: '/saved', params: { view } });
+  const n = (v?: number) => (v == null ? undefined : String(v));
+  return (
+    <Card padded={false} style={{ padding: 6 }}>
+      <View style={{ paddingHorizontal: 14, paddingTop: 10 }}>
+        <Text variant="label" accessibilityRole="header">{t.profile.savedSection}</Text>
+        <Text variant="caption">{t.profile.savedHint}</Text>
+      </View>
+      <Row icon={<Bookmark size={20} color={c.primaryDark} />} tint={0} title={t.profile.savedTracked} summary={n(tracked)} onPress={() => open('tracked')} />
+      <Row icon={<BriefcaseBusiness size={20} color={c.secondaryDark} />} tint={1} title={t.profile.savedPipeline} summary={n(pipeline)} onPress={() => open('pipeline')} />
+    </Card>
   );
 }
 
@@ -126,8 +145,8 @@ function SignedIn({ me }: { me: MeResponse }) {
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Stat icon={<Bookmark size={20} color={c.primaryDark} />} value={me.counts.tracked} label={t.profile.tracked} onPress={() => router.navigate({ pathname: '/(tabs)/saved', params: { view: 'tracked' } })} />
-          <Stat icon={<BriefcaseBusiness size={20} color={c.secondaryDark} />} value={me.counts.pipeline} label={t.profile.pipeline} onPress={() => router.navigate({ pathname: '/(tabs)/saved', params: { view: 'pipeline' } })} />
+          <Stat icon={<Bookmark size={20} color={c.primaryDark} />} value={me.counts.tracked} label={t.profile.tracked} onPress={() => router.push({ pathname: '/saved', params: { view: 'tracked' } })} />
+          <Stat icon={<BriefcaseBusiness size={20} color={c.secondaryDark} />} value={me.counts.pipeline} label={t.profile.pipeline} onPress={() => router.push({ pathname: '/saved', params: { view: 'pipeline' } })} />
         </View>
         <View accessible accessibilityLabel={t.profile.completion(done, total)} style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -136,6 +155,8 @@ function SignedIn({ me }: { me: MeResponse }) {
           <Text variant="caption">{t.profile.completion(done, total)}</Text>
         </View>
       </Card>
+
+      <SavedRows tracked={me.counts.tracked} pipeline={me.counts.pipeline} />
 
       {!me.user.onboardingComplete && (
         <Button label={t.onboarding.complete} full onPress={() => router.push('/onboarding')} />

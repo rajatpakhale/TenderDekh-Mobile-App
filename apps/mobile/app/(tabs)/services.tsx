@@ -10,13 +10,14 @@ import { useI18n, useLabels } from '@/i18n';
 import { useConfig } from '@/queries';
 import { c, r, tints, touch, TAB_BAR_SPACE } from '@/theme';
 
-/** Services = the supported work categories from the API taxonomy, each opening Search with that filter. No marketplace. */
+/** Services = the supported work categories from the API taxonomy, each opening its category page. No marketplace. */
 export default function Services() {
   const { t, lang } = useI18n();
   const router = useRouter();
   const cfg = useConfig();
   const L = useLabels(cfg.data);
-  const open = (category: string, subTrades?: string) => router.navigate({ pathname: '/(tabs)/search', params: { category, subTrades: subTrades ?? '', q: '' } });
+  // Same destination as the Home category tiles: the category's own page (optionally opened on one sub-trade).
+  const open = (category: string, subTrade?: string) => router.push({ pathname: '/category/[slug]', params: { slug: category, ...(subTrade ? { subTrade } : {}) } });
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
@@ -31,7 +32,7 @@ export default function Services() {
           const other = lang === 'mr' ? cat.name : L.categoryMr(cat.slug);
           return (
             <Card key={cat.slug} padded={false}>
-              <Pressable accessibilityRole="button" accessibilityLabel={t.services.allIn(name)} onPress={() => open(cat.slug)}
+              <Pressable accessibilityRole="link" accessibilityLabel={t.services.allIn(name)} onPress={() => open(cat.slug)}
                 style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: r.card }, pressed && { backgroundColor: c.primaryLightest }]}>
                 <IconCircle bg={tint.bg} size={48}><Icon size={24} color={tint.fg} /></IconCircle>
                 <View style={{ flex: 1 }}>
@@ -44,7 +45,7 @@ export default function Services() {
               </Pressable>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 14, paddingBottom: 14 }}>
                 {cat.subTrades.length === 0 ? <Text variant="caption">{t.services.noSubTrades}</Text> : cat.subTrades.map((s) => (
-                  <Pressable key={s.slug} accessibilityRole="button" onPress={() => open(cat.slug, s.slug)}
+                  <Pressable key={s.slug} accessibilityRole="link" onPress={() => open(cat.slug, s.slug)}
                     style={({ pressed }) => [{ minHeight: touch - 4, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 999, backgroundColor: pressed ? c.primaryLighter : c.primaryLightest }]}>
                     <Text variant="small" weight="semibold" color={c.primaryDark}>{L.subTrade(s.slug)}</Text>
                   </Pressable>

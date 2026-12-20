@@ -3,7 +3,7 @@ import { Tabs } from 'expo-router/tabs';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bookmark, House, LayoutGrid, Search, UserRound, type LucideIcon } from 'lucide-react-native';
+import { House, LayoutGrid, Search, UserRound, type LucideIcon } from 'lucide-react-native';
 import { Loading } from '@/components/ui/Primitives';
 import { Text } from '@/components/ui/Text';
 import { useI18n } from '@/i18n';
@@ -23,21 +23,20 @@ export default function TabsLayout() {
     <Tabs tabBar={(p) => <BottomNavigation {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.canvas } }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="search" />
-      <Tabs.Screen name="saved" />
       <Tabs.Screen name="services" />
       <Tabs.Screen name="profile" />
     </Tabs>
   );
 }
 
-const ICONS: Record<string, LucideIcon> = { index: House, search: Search, saved: Bookmark, services: LayoutGrid, profile: UserRound };
+const ICONS: Record<string, LucideIcon> = { index: House, search: Search, services: LayoutGrid, profile: UserRound };
 
 /** Floating pill navigation: the active tab is a dark pill with its label; others are round icon buttons with accessible names. */
 function BottomNavigation({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
-  const savedTarget = useTourTarget('tab-saved');
-  const labels: Record<string, string> = { index: t.nav.home, search: t.nav.search, saved: t.nav.saved, services: t.nav.services, profile: t.nav.profile };
+  const profileTarget = useTourTarget('tab-profile');
+  const labels: Record<string, string> = { index: t.nav.home, search: t.nav.search, services: t.nav.services, profile: t.nav.profile };
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 12) }]}>
       <View style={styles.bar} accessibilityRole="tablist">
@@ -56,7 +55,7 @@ function BottomNavigation({ state, emitter, navigateToTab }: BottomTabBarProps) 
               {focused && <Text variant="caption" weight="semibold" color={c.white} numberOfLines={1} style={{ maxWidth: 92 }}>{label}</Text>}
             </Pressable>
           );
-          return route.name === 'saved' ? <View key={route.key} {...savedTarget}>{item}</View> : item;
+          return route.name === 'profile' ? <View key={route.key} {...profileTarget}>{item}</View> : item;
         })}
       </View>
     </View>

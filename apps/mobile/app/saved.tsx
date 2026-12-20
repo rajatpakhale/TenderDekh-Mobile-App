@@ -2,18 +2,17 @@ import { useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Bookmark, BriefcaseBusiness, Info } from 'lucide-react-native';
-import { AppHeader } from '@/components/AppHeader';
+import { ArrowLeft, Bookmark, BriefcaseBusiness, Info } from 'lucide-react-native';
 import { useSignInPrompt } from '@/components/SignInPrompt';
 import { TenderCard } from '@/components/Tender';
-import { Button } from '@/components/ui/Button';
+import { Button, IconButton } from '@/components/ui/Button';
 import { Banner, EmptyState, ErrorState, Loading, Segmented, TenderCardSkeleton } from '@/components/ui/Primitives';
 import { Text } from '@/components/ui/Text';
 import { formatDate, useI18n } from '@/i18n';
 import { useMe, usePipeline, useTracked } from '@/queries';
-import { c, TAB_BAR_SPACE } from '@/theme';
+import { c } from '@/theme';
 
-/** Saved = Tracked tenders, with a toggle to the Bid Pipeline (only the documented "Shortlisted" stage). */
+/** Saved tenders (opened from Profile): Tracked, with a toggle to the Bid Pipeline (only the documented "Shortlisted" stage). */
 export default function Saved() {
   const { t, lang } = useI18n();
   const params = useLocalSearchParams<{ view?: string }>();
@@ -72,16 +71,18 @@ export default function Saved() {
         ListFooterComponent={view === 'pipeline' && items.length > 0 ? <View style={{ marginTop: 14 }}><Banner icon={<Info size={18} color={c.primary} />}>{t.saved.pipelineNote}</Banner></View> : undefined}
         refreshing={q.isRefetching}
         onRefresh={() => q.refetch()}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: TAB_BAR_SPACE + 40, maxWidth: 720, width: '100%', alignSelf: 'center' }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 40, maxWidth: 720, width: '100%', alignSelf: 'center' }}
       />
     );
   }
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-      <AppHeader />
-      <View style={{ paddingHorizontal: 20, gap: 14, paddingBottom: 12, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-        <Text variant="h1" accessibilityRole="header">{t.saved.title}</Text>
+      <View style={{ paddingHorizontal: 20, gap: 14, paddingBottom: 12, paddingTop: 8, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <IconButton label={t.common.back} filled onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'))}><ArrowLeft size={20} color={c.title} /></IconButton>
+          <Text variant="h1" accessibilityRole="header" style={{ flex: 1 }}>{t.profile.savedSection}</Text>
+        </View>
         <Segmented value={view} onChange={setView} options={[{ value: 'tracked', label: t.saved.tracked }, { value: 'pipeline', label: t.saved.pipeline }]} />
       </View>
       <View style={{ flex: 1 }}>{body}</View>

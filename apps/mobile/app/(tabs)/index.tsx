@@ -9,8 +9,8 @@ import { TenderCard } from '@/components/Tender';
 import { Button } from '@/components/ui/Button';
 import { Banner, EmptyState, ErrorState, IconCircle, TenderCardSkeleton } from '@/components/ui/Primitives';
 import { Text } from '@/components/ui/Text';
-import { useI18n, useLabels } from '@/i18n';
-import { useConfig, useMe, useTenderPages } from '@/queries';
+import { useI18n } from '@/i18n';
+import { useMe, useTenderPages } from '@/queries';
 import { useTour, useTourTarget } from '@/tour/Tour';
 import { c, TAB_BAR_SPACE } from '@/theme';
 
@@ -20,20 +20,17 @@ function useDebounced<T>(value: T, ms: number) {
   return v;
 }
 
-/** Category-first Discover home: search, category tiles directly below it, then newest matching tenders. */
+/** Category-first Discover home: search, category tiles (each opens its own page), then the newest tenders. */
 export default function Home() {
   const { t } = useI18n();
   const router = useRouter();
   const me = useMe();
-  const { data: cfg } = useConfig();
-  const L = useLabels(cfg);
   const tour = useTour();
   const scroll = useRef<ScrollViewInstance>(null);
   const scrollY = useRef(0);
   const [q, setQ] = useState('');
-  const [category, setCategory] = useState('');
   const dq = useDebounced(q, 350);
-  const list = useTenderPages({ q: dq, category, sort: 'newest' }, 8);
+  const list = useTenderPages({ q: dq, sort: 'newest' }, 8);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const total = list.data?.pages[0]?.total ?? 0;
 
@@ -47,7 +44,7 @@ export default function Home() {
   const firstName = me.data?.user.fullName?.split(/\s+/)[0];
   const skipped = me.data && !me.data.user.onboardingComplete;
   const sample = items.some((i) => i.isDevFixture);
-  const heading = dq.trim() ? t.home.showingFor(dq.trim()) : category ? t.home.newTendersIn(L.category(category) ?? category) : t.home.newTenders;
+  const heading = dq.trim() ? t.home.showingFor(dq.trim()) : t.home.newTenders;
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
@@ -71,11 +68,8 @@ export default function Home() {
         </View>
 
         <View {...catTarget} style={{ gap: 12 }}>
-          <View style={styles.row}>
-            <Text variant="h2" accessibilityRole="header" style={{ flex: 1 }}>{t.home.exploreCategories}</Text>
-            {!!category && <Button label={t.home.clearCategory} variant="ghost" onPress={() => setCategory('')} />}
-          </View>
-          <CategoryGrid selected={category} onSelect={setCategory} />
+          <Text variant="h2" accessibilityRole="header">{t.home.exploreCategories}</Text>
+          <CategoryGrid onOpen={(slug) => router.push(`/category/${slug}`)} />
         </View>
 
         {skipped && (
@@ -95,7 +89,7 @@ export default function Home() {
           <View style={styles.row}>
             <Text variant="h2" accessibilityRole="header" style={{ flex: 1 }}>{heading}</Text>
             {total > items.length && (
-              <Button label={t.common.seeAll} variant="ghost" onPress={() => router.navigate({ pathname: '/(tabs)/search', params: { q: dq, category } })} />
+              <Button label={t.common.seeAll} variant="ghost" onPress={() => router.navigate({ pathname: '/(tabs)/search', params: { q: dq } })} />
             )}
           </View>
           {sample && <Banner tone="attention" icon={<FlaskConical size={18} color={c.tertiaryDark} />}>{t.common.sampleBanner}</Banner>}
@@ -104,13 +98,13 @@ export default function Home() {
             : list.isPending ? <><TenderCardSkeleton /><TenderCardSkeleton /></>
             : items.length === 0 ? (
               <EmptyState icon={<SearchX size={26} color={c.primaryDark} />} title={t.home.noneTitle} body={t.home.noneBody}
-                action={<Button label={t.common.clearAll} variant="secondary" onPress={() => { setQ(''); setCategory(''); }} />} />
+                action={<Button label={t.common.clearAll} variant="secondary" onPress={() => setQ('')} />} />
             ) : (
               <View style={{ gap: 14, opacity: list.isPlaceholderData ? 0.6 : 1 }}>
                 {items.map((tender, i) => <TenderCard key={tender.id} tender={tender} first={i === 0} />)}
                 {list.hasNextPage && (
                   <Button label={list.isFetchingNextPage ? t.search.loadingMore : t.common.seeAll} variant="secondary" loading={list.isFetchingNextPage}
-                    onPress={() => router.navigate({ pathname: '/(tabs)/search', params: { q: dq, category } })} />
+                    onPress={() => router.navigate({ pathname: '/(tabs)/search', params: { q: dq } })} />
                 )}
               </View>
             )}

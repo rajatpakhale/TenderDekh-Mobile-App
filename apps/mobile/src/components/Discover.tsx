@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 import {
-  Boxes, Building2, Check, HardHat, Monitor, Search, Shapes, Sprout, Truck, Wrench, X, Zap, type LucideIcon,
+  Boxes, Building2, ChevronRight, HardHat, Monitor, Search, Shapes, Sprout, Truck, Wrench, X, Zap, type LucideIcon,
 } from 'lucide-react-native';
 import type { Category } from '@tenderdekho/shared';
 import { useI18n, useLabels } from '@/i18n';
@@ -41,36 +41,37 @@ export const SearchBar = forwardRef<TextInputInstance, TextInputProps & { value:
   );
 });
 
-/** Two-column category tiles from the API taxonomy; shows the label in both English and Marathi. */
-export function CategoryGrid({ selected, onSelect, categories }: { selected: string; onSelect: (slug: string) => void; categories?: Category[] }) {
-  const { lang } = useI18n();
+/**
+ * Two-column category tiles from the API taxonomy, labelled in English and Marathi.
+ * Each tile opens that category's own page (it is navigation, not a filter).
+ */
+export function CategoryGrid({ onOpen, categories }: { onOpen: (slug: string) => void; categories?: Category[] }) {
+  const { lang, t } = useI18n();
   const { data: cfg } = useConfig();
   const L = useLabels(cfg);
   const list = categories ?? cfg?.categories ?? [];
   return (
-    <View style={styles.grid} accessibilityRole="radiogroup">
+    <View style={styles.grid}>
       {list.map((cat, i) => {
         const Icon = CATEGORY_ICONS[cat.slug] ?? Shapes;
         const tint = tints[i % tints.length]!;
-        const on = selected === cat.slug;
         const primary = lang === 'mr' ? L.categoryMr(cat.slug) : cat.name;
         const secondary = lang === 'mr' ? cat.name : L.categoryMr(cat.slug);
         return (
           <Pressable
             key={cat.slug}
-            accessibilityRole="radio"
-            aria-checked={on}
+            accessibilityRole="link"
             accessibilityLabel={`${primary}, ${secondary}`}
-            onPress={() => onSelect(on ? '' : cat.slug)}
-            style={({ pressed }) => [styles.tile, on ? styles.tileOn : { backgroundColor: pressed ? c.primaryLightest : c.white }, pressed && { transform: [{ scale: 0.98 }] }]}
+            accessibilityHint={t.category.open(primary)}
+            onPress={() => onOpen(cat.slug)}
+            style={({ pressed }) => [styles.tile, { backgroundColor: pressed ? c.primaryLightest : c.white }, pressed && { transform: [{ scale: 0.98 }] }]}
           >
-            <View style={[styles.tileIcon, { backgroundColor: on ? c.title : tint.bg }]}>
-              {on ? <Check size={22} color={c.white} /> : <Icon size={22} color={tint.fg} />}
-            </View>
+            <View style={[styles.tileIcon, { backgroundColor: tint.bg }]}><Icon size={22} color={tint.fg} /></View>
             <View style={{ flex: 1 }}>
               <Text variant="label" numberOfLines={2}>{primary}</Text>
               <Text variant="caption" numberOfLines={2} color={c.body}>{secondary}</Text>
             </View>
+            <ChevronRight size={18} color={c.body} />
           </Pressable>
         );
       })}
@@ -84,6 +85,5 @@ const styles = StyleSheet.create({
   clear: { width: touch, height: touch, borderRadius: touch / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primaryLightest },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   tile: { flexBasis: '47%', flexGrow: 1, minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: r.tile, borderWidth: 1.5, borderColor: 'transparent', ...shadow },
-  tileOn: { backgroundColor: c.primaryLighter, borderColor: c.primary },
   tileIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
 });

@@ -69,7 +69,7 @@ await shot(page, '01-welcome');
 await tap(page.getByRole('button', { name: /Explore as Guest/ }));
 check(await visible(page.getByText('New Tenders for You')), 'Guest lands on Home');
 check(await visible(page.getByText('Development sample data. These are not real tenders.')), 'Sample-data banner shown');
-check(await visible(page.getByRole('radio', { name: /Civil/ })), 'Category grid shows API categories');
+check(await visible(page.getByRole('link', { name: /Civil/ })), 'Category grid shows API categories');
 await page.waitForTimeout(800);
 check(!(await page.getByText('Welcome to TenderDekho!', { exact: true }).isVisible()), 'Tour does not autostart for guests');
 check(await noOverflow(page), 'Home: no horizontal overflow');
@@ -82,16 +82,26 @@ await shot(page, '03-signin-prompt');
 await tap(page.getByRole('button', { name: 'Not now' }));
 await page.waitForTimeout(400);
 
-// Category filter from Home
-await tap(page.getByRole('radio', { name: /Electrical/ }));
-check(await visible(page.getByText('New tenders in Electrical')), 'Selecting a category filters the Home list');
-check(await page.getByRole('radio', { name: /Electrical/ }).getAttribute('aria-checked') === 'true', 'Selected category is marked checked');
-await tap(page.getByRole('radio', { name: /Electrical/ }));
-await page.getByText('New Tenders for You').waitFor();
+// Category tiles open the category's own page (navigation, not a filter)
+const transportTotal = (await (await page.request.get(`${BASE}/api/tenders?category=transport&pageSize=1`)).json()).total;
+await tap(page.getByRole('link', { name: /^Transport/ }));
+check(await visible(page.getByRole('heading', { name: 'Transport', exact: true })), 'Tapping a category opens its own page');
+check(await visible(page.getByText(transportTotal === 1 ? '1 open tender' : `${transportTotal} open tenders`)), `Category page shows its open-tender count (${transportTotal})`);
+const cards = await page.getByRole('button', { name: 'View Details' }).filter({ visible: true }).count();
+check(cards === Math.min(transportTotal, 10), `Category page lists only that category's tenders (${cards})`);
+check(await page.getByRole('radio', { name: 'All', exact: true }).filter({ visible: true }).first().getAttribute('aria-checked') === 'true', 'Sub-trade row starts on All');
+check(await noOverflow(page), 'Category page: no horizontal overflow');
+await shot(page, '03b-category-transport');
+await tap(page.getByRole('button', { name: 'Back' }));
+check(await visible(page.getByText('New Tenders for You')), 'Back returns to an unfiltered Home');
 
-// Guest Saved tab
-await tap(page.getByRole('tab', { name: /Saved/ }));
-check(await visible(page.getByText('You are browsing as a guest')), 'Saved tab shows guest state');
+// Bottom bar: Home, Search, Services, Profile (Saved lives inside Profile)
+const tabNames = await page.getByRole('tab').filter({ visible: true }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+check(JSON.stringify(tabNames.filter((n) => ['Home', 'Search', 'Saved', 'Services', 'Profile'].includes(n))) === '["Home","Search","Services","Profile"]', `Bottom bar has Home, Search, Services, Profile (${tabNames.join(', ')})`);
+await tap(page.getByRole('tab', { name: /Profile/ }));
+await tap(page.getByRole('button', { name: /^Tracked tenders/ }));
+check(await visible(page.getByText('You are browsing as a guest')), 'Profile → Saved tenders shows guest state');
+await tap(page.getByRole('button', { name: 'Back' }));
 
 // Open a tender (guest can)
 await tap(page.getByRole('tab', { name: /Home/ }));
@@ -165,9 +175,10 @@ check(!(await page.getByText('Welcome to TenderDekho!', { exact: true }).isVisib
 
 // ---------------------------------------------------------------- track + pipeline
 await tap(page.getByRole('button', { name: /^Track / }));
-check(await visible(page.getByText('Tracked. Find it under Saved.')), 'Tracking shows a confirmation after success');
-await tap(page.getByRole('tab', { name: /Saved/ }));
-check(await visible(page.getByText('1 tracked tender')), 'Saved lists the tracked tender');
+check(await visible(page.getByText('Tracked. Find it in Profile → Saved tenders.')), 'Tracking shows a confirmation after success');
+await tap(page.getByRole('tab', { name: /Profile/ }));
+await tap(page.getByRole('button', { name: /^Tracked tenders/ }));
+check(await visible(page.getByText('1 tracked tender')), 'Profile → Saved tenders lists the tracked tender');
 await tap(page.getByRole('button', { name: 'View Details' }));
 await tap(page.getByRole('button', { name: 'Add to Bid Pipeline' }));
 check(await visible(page.getByText('Added to your bid pipeline as Shortlisted.')), 'Add to pipeline confirmed');
@@ -176,6 +187,8 @@ await tap(page.getByRole('button', { name: 'Back' }));
 await tap(page.getByRole('tab', { name: 'Bid Pipeline' }));
 check(await visible(page.getByText('Shortlisted')), 'Pipeline view shows Shortlisted');
 await shot(page, '10-pipeline');
+await tap(page.getByRole('button', { name: 'Back' }));
+check(await visible(page.getByText('Saved tenders')), 'Back from Saved returns to Profile');
 
 // ---------------------------------------------------------------- alerts, services, profile
 await tap(page.getByRole('button', { name: /^Alerts/ }));
@@ -185,9 +198,10 @@ await tap(page.getByRole('button', { name: 'Back' }));
 
 await tap(page.getByRole('tab', { name: /Services/ }));
 check(await visible(page.getByText('Browse tenders by the type of work you do.')), 'Services lists categories');
-await tap(page.getByRole('button', { name: /^All Civil/ }));
-check(await visible(page.getByText(/\d+ open tenders?/)), 'Services category opens Search with that filter');
-await shot(page, '12-search-from-services');
+await tap(page.getByRole('link', { name: /^All Civil/ }));
+check(await visible(page.getByRole('heading', { name: 'Civil & infrastructure', exact: true })), 'Services category opens the same category page');
+await shot(page, '12-category-from-services');
+await tap(page.getByRole('button', { name: 'Back' }));
 
 await tap(page.getByRole('tab', { name: /Profile/ }));
 check(await visible(page.getByText('Sahyadri Infra Works')), 'Profile shows firm');

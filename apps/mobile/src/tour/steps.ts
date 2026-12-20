@@ -12,7 +12,7 @@ export const TOUR_STEPS: TourStep[] = [
   { key: 'card', target: 'home-first-card', inScroll: true },
   { key: 'match', target: 'home-first-match', fallback: 'home-first-card', inScroll: true },
   { key: 'bookmark', target: 'home-first-bookmark', fallback: 'home-first-card', inScroll: true },
-  { key: 'pipeline', target: 'tab-saved' },
+  { key: 'pipeline', target: 'tab-profile' }, // Saved tenders live inside Profile
   { key: 'alerts', target: 'header-bell' },
   { key: 'done' },
 ];

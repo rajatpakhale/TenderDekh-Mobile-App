@@ -59,8 +59,10 @@ function Gate({ ready }: { ready: boolean }) {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
             <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="category/[slug]" />
             <Stack.Screen name="tender/[id]" />
             <Stack.Screen name="alerts" />
+            <Stack.Screen name="saved" />
             <Stack.Screen name="profile/[section]" options={{ presentation: 'modal' }} />
           </Stack>
         </TourProvider>
