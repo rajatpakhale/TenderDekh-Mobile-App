@@ -211,6 +211,9 @@ await sp.getByText('New Tenders for You').waitFor({ timeout: 10000 });
 await tap(sp.getByRole('radio', { name: /Marathi/ }));
 await sp.waitForTimeout(600);
 check(await noOverflow(sp), 'iPhone SE Marathi Home: no horizontal overflow');
+const headerFits = await sp.evaluate(() => [...document.querySelectorAll('[role=button][aria-label="प्रोफाइल"]')]
+  .some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; }));
+check(headerFits, 'iPhone SE Marathi: header avatar fully on screen');
 await sp.screenshot({ path: `${SHOTS}14-se-home-marathi.png` });
 await tap(sp.getByRole('button', { name: /तपशील/ }));
 await sp.waitForTimeout(800);

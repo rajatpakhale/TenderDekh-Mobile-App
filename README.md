@@ -63,3 +63,9 @@ pnpm test:e2e:mobile
 ```
 
 This covers the shared React Native code; it does not replace testing on Android and iOS devices.
+
+Static demo of the mobile app (for sharing as an artifact; in-browser sample data, no server):
+
+```bash
+pnpm build:mobile-demo        # writes apps/mobile/demo/artifact/
+```

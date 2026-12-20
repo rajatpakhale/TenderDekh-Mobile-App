@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Bell, Landmark } from 'lucide-react-native';
 import { useI18n, type Lang } from '@/i18n';
@@ -51,9 +51,12 @@ export function AppHeader() {
   const bell = useTourTarget('header-bell');
   const initials = me ? (me.user.fullName ?? me.user.email).split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() : null;
   const hasAlerts = (alerts.data?.items.length ?? 0) > 0;
+  const { width, fontScale } = useWindowDimensions();
+  // Logo, language switch, bell and avatar don't fit side by side on small phones: show only the logo mark there.
+  const compact = width * Math.min(1, 1 / fontScale) < (initials ? 430 : 360);
   return (
     <View style={styles.header}>
-      <Logo />
+      <Logo compact={compact} />
       <View style={{ flex: 1 }} />
       <LanguageSwitcher />
       <View {...bell}>
