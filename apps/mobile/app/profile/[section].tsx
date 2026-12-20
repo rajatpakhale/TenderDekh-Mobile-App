@@ -10,7 +10,8 @@ import {
 import {
   AboutYouFields, CapacityFields, FirmFields, NotificationFields, PreferenceFields, RegistrationFields,
 } from '@/components/ProfileFields';
-import { Button, IconButton } from '@/components/ui/Button';
+import { ScreenHeader } from '@/components/AppHeader';
+import { Button } from '@/components/ui/Button';
 import { Banner, Card, EmptyState, ErrorState, Loading } from '@/components/ui/Primitives';
 import { useToast } from '@/components/ui/Sheet';
 import { Text } from '@/components/ui/Text';
@@ -40,10 +41,7 @@ export default function EditSectionScreen() {
   const title = valid ? t.profile[section as Section] : t.profile.title;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.canvas }} edges={['top', 'bottom']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 10 }}>
-        <Text variant="h2" accessibilityRole="header" style={{ flex: 1 }}>{title}</Text>
-        <IconButton label={t.common.close} filled onPress={close}><X size={20} color={c.title} /></IconButton>
-      </View>
+      <ScreenHeader title={title} fallback="/(tabs)/profile" />
       {body}
     </SafeAreaView>
   );

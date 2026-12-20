@@ -11,6 +11,7 @@ import { mkdirSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 
+const MR_ALERTS = 'सूचना';
 const BASE = process.env.MOBILE_URL ?? 'http://localhost:8090';
 const SHOTS = new URL('./screenshots/mobile/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });
@@ -92,6 +93,23 @@ check(cards === Math.min(transportTotal, 10), `Category page lists only that cat
 check(await page.getByRole('radio', { name: 'All', exact: true }).filter({ visible: true }).first().getAttribute('aria-checked') === 'true', 'Sub-trade row starts on All');
 check(await noOverflow(page), 'Category page: no horizontal overflow');
 await shot(page, '03b-category-transport');
+// Inner screens keep the app header (logo, language switch, bell; no avatar) with a small Back button under it
+const headerState = () => page.evaluate(() => {
+  const onTop = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.width > 0 && (el === hit || el.contains(hit)) ? r : null; };
+  const pick = (sel) => [...document.querySelectorAll(sel)].map(onTop).find(Boolean) ?? null;
+  const logo = pick('[aria-label="TenderDekho"]'); const bell = pick('[role=button][aria-label^="Alerts"]');
+  const lang = pick('[role=radiogroup]'); const back = pick('[role=button][aria-label="Back"]');
+  const avatar = pick('[role=button][aria-label="Profile"]');
+  return { logo: !!logo, bell: !!bell, lang: !!lang, back: !!back, avatar: !!avatar, bellTop: bell?.top ?? -1, backBelow: !!(back && bell && back.top >= bell.bottom - 1) };
+});
+const h1 = await headerState();
+check(h1.logo && h1.bell && h1.lang && !h1.avatar, `Category page shows logo, language switch and bell, no avatar (${JSON.stringify(h1)})`);
+check(h1.back && h1.backBelow, 'Category page: Back button sits just below the header');
+await page.mouse.move(200, 500);
+await page.mouse.wheel(0, 1500);
+await page.waitForTimeout(500);
+const h2 = await headerState();
+check(h2.bell && h2.back && Math.abs(h2.bellTop - h1.bellTop) < 2, 'Category page: header and Back stay put while scrolling');
 await tap(page.getByRole('button', { name: 'Back' }));
 check(await visible(page.getByText('New Tenders for You')), 'Back returns to an unfiltered Home');
 
@@ -109,6 +127,8 @@ await tap(page.getByRole('button', { name: 'View Details' }));
 check(await visible(page.getByText('Open official tender portal')), 'Tender detail opens for guests');
 check(await visible(page.getByRole('tab', { name: 'Mandatory docs' })), 'Detail has Overview / Mandatory docs / BOQ tabs');
 check(await noOverflow(page), 'Tender detail: no horizontal overflow');
+const h3 = await headerState();
+check(h3.logo && h3.bell && h3.back && !h3.avatar, 'Tender detail keeps the app header with Back below it');
 await shot(page, '04-tender-detail-guest');
 await tap(page.getByRole('button', { name: 'Back' }));
 
@@ -225,13 +245,15 @@ await sp.getByText('New Tenders for You').waitFor({ timeout: 10000 });
 await tap(sp.getByRole('radio', { name: /Marathi/ }));
 await sp.waitForTimeout(600);
 check(await noOverflow(sp), 'iPhone SE Marathi Home: no horizontal overflow');
-const headerFits = await sp.evaluate(() => [...document.querySelectorAll('[role=button][aria-label="प्रोफाइल"]')]
-  .some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; }));
-check(headerFits, 'iPhone SE Marathi: header avatar fully on screen');
+const fits = (label) => sp.evaluate((l) => [...document.querySelectorAll('[role=button]')].filter((e) => (e.getAttribute('aria-label') ?? '').startsWith(l))
+  .some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; }), label);
+check(await fits(MR_ALERTS), 'iPhone SE Marathi: header bell fully on screen');
+check(!(await sp.evaluate(() => [...document.querySelectorAll('[role=button][aria-label="प्रोफाइल"]')].some((e) => e.getBoundingClientRect().width > 0))), 'Header has no profile avatar (Profile is in the tab bar)');
 await sp.screenshot({ path: `${SHOTS}14-se-home-marathi.png` });
 await tap(sp.getByRole('button', { name: /तपशील/ }));
 await sp.waitForTimeout(800);
 check(await noOverflow(sp), 'iPhone SE Marathi tender detail: no horizontal overflow');
+check(await fits(MR_ALERTS) && await fits('मागे'), 'iPhone SE Marathi detail: bell and Back fully on screen');
 await sp.screenshot({ path: `${SHOTS}15-se-detail-marathi.png` });
 await small.close();
 

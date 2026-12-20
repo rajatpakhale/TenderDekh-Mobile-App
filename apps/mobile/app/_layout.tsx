@@ -63,7 +63,7 @@ function Gate({ ready }: { ready: boolean }) {
             <Stack.Screen name="tender/[id]" />
             <Stack.Screen name="alerts" />
             <Stack.Screen name="saved" />
-            <Stack.Screen name="profile/[section]" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="profile/[section]" />
           </Stack>
         </TourProvider>
       </SignInPromptProvider>

@@ -1,9 +1,9 @@
 import { FlatList, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, BellOff, CalendarClock, ChevronRight, FileWarning, Info } from 'lucide-react-native';
+import { BellOff, CalendarClock, ChevronRight, FileWarning, Info } from 'lucide-react-native';
 import type { AlertItem } from '@tenderdekho/shared';
-import { IconButton } from '@/components/ui/Button';
+import { ScreenHeader } from '@/components/AppHeader';
 import { Badge, Banner, EmptyState, ErrorState, IconCircle, TenderCardSkeleton } from '@/components/ui/Primitives';
 import { Text } from '@/components/ui/Text';
 import { formatDate, relativeTime, useI18n, useLabels } from '@/i18n';
@@ -18,13 +18,9 @@ export default function AlertsScreen() {
   const router = useRouter();
   const q = useAlerts();
   const { data: cfg } = useConfig();
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8 }}>
-        <IconButton label={t.common.back} filled onPress={back}><ArrowLeft size={20} color={c.title} /></IconButton>
-        <Text variant="h1" accessibilityRole="header" style={{ flex: 1 }}>{t.alerts.title}</Text>
-      </View>
+      <ScreenHeader title={t.alerts.title} />
       <FlatList
         data={q.data?.items ?? []}
         keyExtractor={(a) => a.id}

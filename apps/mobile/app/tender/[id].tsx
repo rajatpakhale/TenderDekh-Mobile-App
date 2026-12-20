@@ -3,12 +3,13 @@ import { Linking, ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  AlertTriangle, ArrowLeft, BriefcaseBusiness, CalendarClock, ExternalLink, FileSearch, FileText, FileWarning, Info, XCircle,
+  AlertTriangle, BriefcaseBusiness, CalendarClock, ExternalLink, FileSearch, FileText, FileWarning, Info, XCircle,
 } from 'lucide-react-native';
 import type { TenderDetail } from '@tenderdekho/shared';
+import { ScreenHeader } from '@/components/AppHeader';
 import { useSignInPrompt } from '@/components/SignInPrompt';
 import { PreferenceMatchIndicator, TenderStatusBadge, TrackButton } from '@/components/Tender';
-import { Button, IconButton } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
 import { Badge, Banner, Card, EmptyState, ErrorState, Segmented, Skeleton } from '@/components/ui/Primitives';
 import { useToast } from '@/components/ui/Sheet';
 import { Text } from '@/components/ui/Text';
@@ -22,7 +23,6 @@ export default function TenderScreen() {
   const router = useRouter();
   const { t } = useI18n();
   const q = useTender(id ?? '');
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
 
   let body: ReactNode;
   if (q.isPending) {
@@ -40,11 +40,7 @@ export default function TenderScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 }}>
-        <IconButton label={t.common.back} filled onPress={back}><ArrowLeft size={20} color={c.title} /></IconButton>
-        <View style={{ flex: 1 }} />
-        {q.data && <TrackButton tender={q.data} />}
-      </View>
+      <ScreenHeader right={q.data ? <TrackButton tender={q.data} /> : undefined} />
       {body}
     </SafeAreaView>
   );

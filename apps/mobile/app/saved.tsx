@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Bookmark, BriefcaseBusiness, Info } from 'lucide-react-native';
+import { Bookmark, BriefcaseBusiness, Info } from 'lucide-react-native';
 import { useSignInPrompt } from '@/components/SignInPrompt';
 import { TenderCard } from '@/components/Tender';
-import { Button, IconButton } from '@/components/ui/Button';
+import { ScreenHeader } from '@/components/AppHeader';
+import { Button } from '@/components/ui/Button';
 import { Banner, EmptyState, ErrorState, Loading, Segmented, TenderCardSkeleton } from '@/components/ui/Primitives';
 import { Text } from '@/components/ui/Text';
 import { formatDate, useI18n } from '@/i18n';
@@ -78,11 +79,8 @@ export default function Saved() {
 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-      <View style={{ paddingHorizontal: 20, gap: 14, paddingBottom: 12, paddingTop: 8, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <IconButton label={t.common.back} filled onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/profile'))}><ArrowLeft size={20} color={c.title} /></IconButton>
-          <Text variant="h1" accessibilityRole="header" style={{ flex: 1 }}>{t.profile.savedSection}</Text>
-        </View>
+      <ScreenHeader title={t.profile.savedSection} fallback="/(tabs)/profile" />
+      <View style={{ paddingHorizontal: 20, gap: 14, paddingBottom: 12, paddingTop: 4, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
         <Segmented value={view} onChange={setView} options={[{ value: 'tracked', label: t.saved.tracked }, { value: 'pipeline', label: t.saved.pipeline }]} />
       </View>
       <View style={{ flex: 1 }}>{body}</View>

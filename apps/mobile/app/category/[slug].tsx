@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, FlaskConical, SearchX, Shapes, SlidersHorizontal } from 'lucide-react-native';
+import { FlaskConical, SearchX, Shapes, SlidersHorizontal } from 'lucide-react-native';
 import { CATEGORY_ICONS } from '@/components/Discover';
 import { TenderCard } from '@/components/Tender';
-import { Button, IconButton } from '@/components/ui/Button';
+import { ScreenHeader } from '@/components/AppHeader';
+import { Button } from '@/components/ui/Button';
 import { Banner, EmptyState, ErrorState, TenderCardSkeleton } from '@/components/ui/Primitives';
 import { Text } from '@/components/ui/Text';
 import { useI18n, useLabels } from '@/i18n';
@@ -28,13 +29,8 @@ export default function CategoryScreen() {
   const list = useTenderPages({ category: slug, subTrades: sub ? [sub] : [], sort: 'newest' }, 10);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const total = list.data?.pages[0]?.total;
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)'));
 
-  const top = (
-    <View style={styles.bar}>
-      <IconButton label={t.common.back} filled onPress={back}><ArrowLeft size={20} color={c.title} /></IconButton>
-    </View>
-  );
+  const top = <ScreenHeader />;
   if (cfg.isError) return <SafeAreaView style={{ flex: 1 }} edges={['top']}>{top}<View style={{ padding: 20 }}><ErrorState error={cfg.error} onRetry={() => cfg.refetch()} /></View></SafeAreaView>;
   if (!cfg.data) return <SafeAreaView style={{ flex: 1 }} edges={['top']}>{top}<View style={{ padding: 20, gap: 14 }}><TenderCardSkeleton /><TenderCardSkeleton /></View></SafeAreaView>;
   if (!cat) {
@@ -124,7 +120,6 @@ export default function CategoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: r.card, padding: 18 },
   heroIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: c.white, alignItems: 'center', justifyContent: 'center' },
   pill: { minHeight: touch, paddingHorizontal: 16, borderRadius: r.pill, justifyContent: 'center', borderWidth: 1.5, borderColor: c.primaryLighter },
