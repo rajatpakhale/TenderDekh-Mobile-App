@@ -195,7 +195,12 @@ API and session cookie, and adds no backend or API endpoints.
 normal use. Bottom navigation: Home, Search, Services, Profile. Alerts sit behind the header bell.
 Saved tenders (Tracked / Bid Pipeline toggle) live inside Profile, not in the bottom bar. Home's category
 tiles are navigation, not filters: each opens that category's own page (open-tender count, sub-trade
-pills, newest open tenders, link to Search with more filters). Services opens the same page.
+pills, newest open tenders, link to Search with more filters). Services opens the same page. The category
+page is a bottom sheet over the screen it came from (`src/components/ui/RouteSheet.tsx`, route registered as
+`transparentModal`): it slides up to 78% of the screen, goes full screen on the first scroll, and slides down on
+Close, Android back, Escape (web), a tap on the dimmed backdrop or a drag down on the handle. Reduce-motion skips
+the animation. Other inner screens (tender detail, Saved, Alerts, profile sections) keep the app header (logo,
+language switch, bell; no avatar, Profile is in the tab bar) with a small Back button under it.
 
 **Decisions agreed for this pass**
 

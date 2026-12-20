@@ -59,7 +59,8 @@ function Gate({ ready }: { ready: boolean }) {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
             <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
-            <Stack.Screen name="category/[slug]" />
+            {/* Bottom sheet over the screen it was opened from: RouteSheet draws and animates it. */}
+            <Stack.Screen name="category/[slug]" options={{ presentation: 'transparentModal', animation: 'none', gestureEnabled: false, contentStyle: { backgroundColor: 'transparent' } }} />
             <Stack.Screen name="tender/[id]" />
             <Stack.Screen name="alerts" />
             <Stack.Screen name="saved" />

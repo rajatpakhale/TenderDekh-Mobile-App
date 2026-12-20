@@ -1,25 +1,34 @@
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlaskConical, SearchX, Shapes, SlidersHorizontal } from 'lucide-react-native';
 import { CATEGORY_ICONS } from '@/components/Discover';
 import { TenderCard } from '@/components/Tender';
-import { ScreenHeader } from '@/components/AppHeader';
 import { Button } from '@/components/ui/Button';
 import { Banner, EmptyState, ErrorState, TenderCardSkeleton } from '@/components/ui/Primitives';
+import { RouteSheet, useRouteSheet } from '@/components/ui/RouteSheet';
 import { Text } from '@/components/ui/Text';
 import { useI18n, useLabels } from '@/i18n';
 import { useConfig, useTenderPages } from '@/queries';
 import { c, r, tints, touch } from '@/theme';
 
 /**
- * One work category's own page, opened from the Home category tiles or from Services:
- * its name in both languages, how many tenders are open, its sub-trades, and the newest open tenders in it.
+ * One work category's own page, opened from the Home category tiles or from Services as a bottom sheet
+ * over the screen it came from: its name in both languages, how many tenders are open, its sub-trades,
+ * and the newest open tenders in it.
  */
 export default function CategoryScreen() {
+  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const cfg = useConfig();
+  const L = useLabels(cfg.data);
+  const name = cfg.data?.categories.some((x) => x.slug === slug) ? L.category(slug) ?? slug : '';
+  return <RouteSheet label={name}><CategoryBody /></RouteSheet>;
+}
+
+function CategoryBody() {
   const { slug, subTrade: initialSub } = useLocalSearchParams<{ slug: string; subTrade?: string }>();
   const router = useRouter();
+  const sheet = useRouteSheet();
   const { t, lang } = useI18n();
   const cfg = useConfig();
   const L = useLabels(cfg.data);
@@ -30,16 +39,13 @@ export default function CategoryScreen() {
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const total = list.data?.pages[0]?.total;
 
-  const top = <ScreenHeader />;
-  if (cfg.isError) return <SafeAreaView style={{ flex: 1 }} edges={['top']}>{top}<View style={{ padding: 20 }}><ErrorState error={cfg.error} onRetry={() => cfg.refetch()} /></View></SafeAreaView>;
-  if (!cfg.data) return <SafeAreaView style={{ flex: 1 }} edges={['top']}>{top}<View style={{ padding: 20, gap: 14 }}><TenderCardSkeleton /><TenderCardSkeleton /></View></SafeAreaView>;
+  if (cfg.isError) return <View style={{ padding: 20 }}><ErrorState error={cfg.error} onRetry={() => cfg.refetch()} /></View>;
+  if (!cfg.data) return <View style={{ padding: 20, gap: 14 }}><TenderCardSkeleton /><TenderCardSkeleton /></View>;
   if (!cat) {
     return (
-      <SafeAreaView style={{ flex: 1 }} edges={['top']}>{top}
-        <View style={{ padding: 20 }}>
-          <EmptyState icon={<Shapes size={26} color={c.primaryDark} />} title={t.category.notFound} action={<Button label={t.nav.home} onPress={() => router.replace('/(tabs)')} />} />
-        </View>
-      </SafeAreaView>
+      <View style={{ padding: 20 }}>
+        <EmptyState icon={<Shapes size={26} color={c.primaryDark} />} title={t.category.notFound} action={<Button label={t.nav.home} onPress={sheet.close} />} />
+      </View>
     );
   }
 
@@ -89,9 +95,7 @@ export default function CategoryScreen() {
   );
 
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-      {top}
-      <FlatList
+    <FlatList
         data={items}
         keyExtractor={(i) => i.id}
         renderItem={({ item }) => <TenderCard tender={item} />}
@@ -110,12 +114,10 @@ export default function CategoryScreen() {
         ) : undefined}
         onEndReached={() => { if (list.hasNextPage && !list.isFetchingNextPage) list.fetchNextPage(); }}
         onEndReachedThreshold={0.4}
-        refreshing={list.isRefetching && !list.isFetchingNextPage}
-        onRefresh={() => { void list.refetch(); }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, maxWidth: 720, width: '100%', alignSelf: 'center' }}
+        {...sheet.scrollProps}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 40 + sheet.hiddenBottom, maxWidth: 720, width: '100%', alignSelf: 'center' }}
         style={{ opacity: list.isPlaceholderData ? 0.7 : 1 }}
       />
-    </SafeAreaView>
   );
 }
 

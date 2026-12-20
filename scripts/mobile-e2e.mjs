@@ -59,7 +59,7 @@ async function tap(loc, timeout = 10000) {
         const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
         return !!t && (e === t || e.contains(t));
       }).catch(() => false);
-      if (hit) return el.click();
+      if (hit) { try { return await el.click({ timeout: 1500 }); } catch { /* covered by a screen that slid in meanwhile: look again */ } }
     }
     if (Date.now() > end) throw new Error(`tap: no uncovered match for ${loc}`);
     await new Promise((r) => setTimeout(r, 200));
@@ -108,7 +108,7 @@ const transportTotal = (await (await page.request.get(`${BASE}/api/tenders?categ
 await tap(page.getByRole('link', { name: /^Transport/ }));
 check(await visible(page.getByRole('heading', { name: 'Transport', exact: true })), 'Tapping a category opens its own page');
 check(await visible(page.getByText(transportTotal === 1 ? '1 open tender' : `${transportTotal} open tenders`)), `Category page shows its open-tender count (${transportTotal})`);
-const cards = await page.getByRole('button', { name: 'View Details' }).filter({ visible: true }).count();
+const cards = await page.getByTestId('route-sheet').last().getByRole('button', { name: 'View Details' }).count();
 check(cards === Math.min(transportTotal, 10), `Category page lists only that category's tenders (${cards})`);
 check(await page.getByRole('radio', { name: 'All', exact: true }).filter({ visible: true }).first().getAttribute('aria-checked') === 'true', 'Sub-trade row starts on All');
 check(await noOverflow(page), 'Category page: no horizontal overflow');
@@ -122,16 +122,36 @@ const headerState = () => page.evaluate(() => {
   const avatar = pick('[role=button][aria-label="Profile"]');
   return { logo: !!logo, bell: !!bell, lang: !!lang, back: !!back, avatar: !!avatar, bellTop: bell?.top ?? -1, backBelow: !!(back && bell && back.top >= bell.bottom - 1) };
 });
-const h1 = await headerState();
-check(h1.logo && h1.bell && h1.lang && !h1.avatar, `Category page shows logo, language switch and bell, no avatar (${JSON.stringify(h1)})`);
-check(h1.back && h1.backBelow, 'Category page: Back button sits just below the header');
-await page.mouse.move(200, 500);
-await page.mouse.wheel(0, 1500);
+// The category page is a bottom sheet over Home: it slides up to ~78% of the screen,
+// goes full screen on the first scroll, and slides down on Close.
+const sheetTop = () => page.evaluate(() => { const s = [...document.querySelectorAll('[data-testid=route-sheet]')].pop(); return s ? Math.round(s.getBoundingClientRect().top) : null; });
+const vh = page.viewportSize().height;
+const openTop = await sheetTop();
+check(openTop != null && Math.abs(openTop - vh * 0.22) < 12, `Category sheet opens at about 78% of the screen (top ${openTop}px of ${vh})`);
+check(await page.getByText('Explore by Category').isVisible(), 'Home stays visible behind the sheet');
+await page.mouse.move(200, vh - 200);
+await page.mouse.wheel(0, 300);
+await page.waitForTimeout(600);
+check((await sheetTop()) === 0, 'Scrolling the sheet takes it to full screen');
+await shot(page, '03c-category-sheet-full');
+await tap(page.getByRole('button', { name: 'Close' }));
+await page.waitForTimeout(80);
+const midTop = await sheetTop();
+check(midTop != null && midTop > 0, `Close slides the sheet down (mid-animation top ${midTop}px)`);
+check(await visible(page.getByText('New Tenders for You')), 'Close returns to an unfiltered Home');
 await page.waitForTimeout(500);
-const h2 = await headerState();
-check(h2.bell && h2.back && Math.abs(h2.bellTop - h1.bellTop) < 2, 'Category page: header and Back stay put while scrolling');
-await tap(page.getByRole('button', { name: 'Back' }));
-check(await visible(page.getByText('New Tenders for You')), 'Back returns to an unfiltered Home');
+check((await sheetTop()) === null, 'Sheet is gone after closing');
+// Escape (web) and tapping the dimmed backdrop also close it
+await tap(page.getByRole('link', { name: /^Electrical/ }));
+await page.waitForTimeout(500);
+await page.keyboard.press('Escape');
+await page.waitForTimeout(600);
+check((await sheetTop()) === null, 'Escape closes the category sheet');
+await tap(page.getByRole('link', { name: /^Plumbing/ }));
+await page.waitForTimeout(500);
+await page.mouse.click(195, 60);
+await page.waitForTimeout(600);
+check((await sheetTop()) === null, 'Tapping the dimmed backdrop closes the category sheet');
 
 // Bottom bar: Home, Search, Services, Profile (Saved lives inside Profile)
 const tabNames = await page.getByRole('tab').filter({ visible: true }).evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
@@ -171,7 +191,20 @@ await tap(btn('Continue'));
 check(await visible(page.getByText('Some fields need attention.')), 'Empty step 1 shows validation');
 await shot(page, '06-onboarding-errors');
 
-const fill = async (label, value) => { const f = page.getByLabel(label, { exact: true }); await f.fill(value); };
+const fill = async (label, value) => {
+  // Screens below stay mounted on web: fill the copy of the field that is actually on top.
+  const all = page.getByLabel(label, { exact: true });
+  const end = Date.now() + 10000;
+  for (;;) {
+    for (let i = 0, n = await all.count(); i < n; i++) {
+      const f = all.nth(i);
+      const top = await f.evaluate((e) => { e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); const t = r.width && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!t && (e === t || e.contains(t)); }).catch(() => false);
+      if (top) return f.fill(value);
+    }
+    if (Date.now() > end) throw new Error(`fill: no uncovered field ${label}`);
+    await new Promise((r) => setTimeout(r, 200));
+  }
+};
 await fill('Full name', 'Demo Contractor');
 await fill('Mobile / WhatsApp number', '9876543210');
 await tap(page.getByRole('button', { name: /^District/ }));
@@ -239,9 +272,11 @@ await tap(page.getByRole('button', { name: 'Back' }));
 await tap(page.getByRole('tab', { name: /Services/ }));
 check(await visible(page.getByText('Browse tenders by the type of work you do.')), 'Services lists categories');
 await tap(page.getByRole('link', { name: /^All Civil/ }));
-check(await visible(page.getByRole('heading', { name: 'Civil & infrastructure', exact: true })), 'Services category opens the same category page');
+check(await visible(page.getByRole('heading', { name: 'Civil & infrastructure', exact: true })), 'Services category opens the same category sheet');
 await shot(page, '12-category-from-services');
-await tap(page.getByRole('button', { name: 'Back' }));
+await tap(page.getByRole('button', { name: 'Close' }));
+await page.waitForTimeout(500);
+check(await visible(page.getByText('Browse tenders by the type of work you do.')), 'Closing the sheet returns to Services');
 
 await tap(page.getByRole('tab', { name: /Profile/ }));
 check(await visible(page.getByText('Sahyadri Infra Works')), 'Profile shows firm');
