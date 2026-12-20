@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowUpRight, Shapes } from 'lucide-react-native';
 import { AppHeader } from '@/components/AppHeader';
 import { CATEGORY_ICONS } from '@/components/Discover';
-import { Card, ErrorState, IconCircle, Loading } from '@/components/ui/Primitives';
+import { Card, ErrorState, IconTile, Loading } from '@/components/ui/Primitives';
 import { Text } from '@/components/ui/Text';
 import { useI18n, useLabels } from '@/i18n';
 import { useConfig } from '@/queries';
@@ -34,7 +34,7 @@ export default function Services() {
             <Card key={cat.slug} padded={false}>
               <Pressable accessibilityRole="link" accessibilityLabel={t.services.allIn(name)} onPress={() => open(cat.slug)}
                 style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: r.card }, pressed && { backgroundColor: c.primaryLightest }]}>
-                <IconCircle bg={tint.bg} size={48}><Icon size={24} color={tint.fg} /></IconCircle>
+                <IconTile bg={tint.bg} size={48}><Icon size={24} color={tint.fg} /></IconTile>
                 <View style={{ flex: 1 }}>
                   <Text variant="h3">{name}</Text>
                   <Text variant="caption">{other}</Text>

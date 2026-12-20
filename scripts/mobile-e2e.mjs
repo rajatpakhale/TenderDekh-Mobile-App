@@ -12,6 +12,25 @@ const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 
 const MR_ALERTS = 'सूचना';
+// True when every word inside the Home category tiles stays on one line (no mid-word breaks) and nothing is clipped.
+const tileWordsWhole = (pg) => pg.evaluate(() => {
+  const bad = [];
+  for (const tile of document.querySelectorAll('[role=link]')) {
+    const r0 = tile.getBoundingClientRect(); if (!r0.width) continue;
+    const walker = document.createTreeWalker(tile, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const re = /\S+/g; let m;
+      while ((m = re.exec(n.data))) {
+        const range = document.createRange(); range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+        const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
+        const rr = range.getBoundingClientRect();
+        if (tops.size > 1 || rr.right > r0.right + 1) bad.push(m[0]);
+      }
+    }
+    if ([...tile.querySelectorAll('*')].some((e) => getComputedStyle(e).textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1)) bad.push('(clipped)');
+  }
+  return bad;
+});
 const BASE = process.env.MOBILE_URL ?? 'http://localhost:8090';
 const SHOTS = new URL('./screenshots/mobile/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });
@@ -83,6 +102,7 @@ await shot(page, '03-signin-prompt');
 await tap(page.getByRole('button', { name: 'Not now' }));
 await page.waitForTimeout(400);
 
+{ const bad = await tileWordsWhole(page); check(bad.length === 0, `Home category tiles keep every word on one line (${bad.join(', ')})`); }
 // Category tiles open the category's own page (navigation, not a filter)
 const transportTotal = (await (await page.request.get(`${BASE}/api/tenders?category=transport&pageSize=1`)).json()).total;
 await tap(page.getByRole('link', { name: /^Transport/ }));
@@ -245,6 +265,7 @@ await sp.getByText('New Tenders for You').waitFor({ timeout: 10000 });
 await tap(sp.getByRole('radio', { name: /Marathi/ }));
 await sp.waitForTimeout(600);
 check(await noOverflow(sp), 'iPhone SE Marathi Home: no horizontal overflow');
+{ const bad = await tileWordsWhole(sp); check(bad.length === 0, `iPhone SE Marathi: category tiles keep every word on one line (${bad.join(', ')})`); }
 const fits = (label) => sp.evaluate((l) => [...document.querySelectorAll('[role=button]')].filter((e) => (e.getAttribute('aria-label') ?? '').startsWith(l))
   .some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; }), label);
 check(await fits(MR_ALERTS), 'iPhone SE Marathi: header bell fully on screen');

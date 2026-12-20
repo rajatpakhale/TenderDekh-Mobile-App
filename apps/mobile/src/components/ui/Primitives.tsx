@@ -11,8 +11,9 @@ export function Card({ children, style, padded = true }: { children: ReactNode; 
   return <View style={[styles.card, padded && { padding: 16 }, style]}>{children}</View>;
 }
 
-export function IconCircle({ children, bg = c.primaryLightest, size = 44 }: { children: ReactNode; bg?: string; size?: number }) {
-  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>{children}</View>;
+/** Icon on a tinted rounded square (corners scale with size, like the app's cards and tiles). */
+export function IconTile({ children, bg = c.primaryLightest, size = 44 }: { children: ReactNode; bg?: string; size?: number }) {
+  return <View style={{ width: size, height: size, borderRadius: Math.round(size * 0.32), backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>{children}</View>;
 }
 
 /** Toggle chip with selected state (multi-select options, quick filters). */
@@ -76,7 +77,7 @@ export function TenderCardSkeleton() {
 export function EmptyState({ icon, title, body, action }: { icon: ReactNode; title: string; body?: string; action?: ReactNode }) {
   return (
     <Card style={{ alignItems: 'center', paddingVertical: 32, gap: 10 }}>
-      <IconCircle size={56}>{icon}</IconCircle>
+      <IconTile size={56}>{icon}</IconTile>
       <Text variant="h3" style={{ textAlign: 'center' }} accessibilityRole="header">{title}</Text>
       {body && <Text variant="small" style={{ textAlign: 'center', maxWidth: 300 }}>{body}</Text>}
       {action && <View style={{ marginTop: 6 }}>{action}</View>}

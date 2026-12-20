@@ -9,7 +9,7 @@ import type { MeResponse, Section } from '@tenderdekho/shared';
 import { AppHeader, LanguageSwitcher } from '@/components/AppHeader';
 import { useSignInPrompt } from '@/components/SignInPrompt';
 import { Button } from '@/components/ui/Button';
-import { Card, EmptyState, ErrorState, IconCircle, Loading } from '@/components/ui/Primitives';
+import { Card, EmptyState, ErrorState, IconTile, Loading } from '@/components/ui/Primitives';
 import { ConfirmSheet, useToast } from '@/components/ui/Sheet';
 import { Text } from '@/components/ui/Text';
 import { useI18n, useLabels } from '@/i18n';
@@ -23,7 +23,7 @@ function Row({ icon, tint, title, summary, onPress, a11y }: { icon: ReactNode; t
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={a11y ?? (summary ? `${title}. ${summary}` : title)} onPress={onPress}
       style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: touch + 16, paddingHorizontal: 14, paddingVertical: 10, borderRadius: r.tile }, pressed && { backgroundColor: c.primaryLightest }]}>
-      <IconCircle bg={tints[tint]!.bg} size={42}>{icon}</IconCircle>
+      <IconTile bg={tints[tint]!.bg} size={42}>{icon}</IconTile>
       <View style={{ flex: 1 }}>
         <Text variant="body" weight="semibold" color={c.title}>{title}</Text>
         {!!summary && <Text variant="caption" numberOfLines={2}>{summary}</Text>}
@@ -94,7 +94,7 @@ function GeneralRows({ signedIn }: { signedIn: boolean }) {
     <>
       <Card style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <IconCircle size={42}><Languages size={20} color={c.primaryDark} /></IconCircle>
+          <IconTile size={42}><Languages size={20} color={c.primaryDark} /></IconTile>
           <Text variant="body" weight="semibold" color={c.title} style={{ flex: 1 }}>{t.lang.label}</Text>
           <LanguageSwitcher />
         </View>

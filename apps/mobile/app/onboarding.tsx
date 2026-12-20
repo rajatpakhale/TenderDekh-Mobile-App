@@ -12,7 +12,7 @@ import {
   AboutYouFields, CapacityFields, FirmFields, NotificationFields, PreferenceFields, RegistrationFields,
 } from '@/components/ProfileFields';
 import { Button } from '@/components/ui/Button';
-import { Banner, Card, ErrorState, IconCircle, Loading } from '@/components/ui/Primitives';
+import { Banner, Card, ErrorState, IconTile, Loading } from '@/components/ui/Primitives';
 import { Text } from '@/components/ui/Text';
 import { ApiError } from '@/api';
 import { useI18n } from '@/i18n';
@@ -40,7 +40,7 @@ function SectionCard({ icon, title, hint, children }: { icon: React.ReactNode; t
   return (
     <Card style={{ gap: 16, padding: 18 }}>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <IconCircle size={40}>{icon}</IconCircle>
+        <IconTile size={40}>{icon}</IconTile>
         <View style={{ flex: 1 }}>
           <Text variant="h3" accessibilityRole="header">{title}</Text>
           {hint && <Text variant="caption">{hint}</Text>}

@@ -6,7 +6,7 @@ import { ArrowRight, Bell, Bookmark, ClipboardList, Compass, ShieldCheck } from 
 import { LanguageSwitcher, Logo } from '@/components/AppHeader';
 import { GoogleUnavailable } from '@/components/GoogleUnavailable';
 import { Button } from '@/components/ui/Button';
-import { Card, IconCircle } from '@/components/ui/Primitives';
+import { Card, IconTile } from '@/components/ui/Primitives';
 import { Text } from '@/components/ui/Text';
 import { useI18n } from '@/i18n';
 import { useConfig, useDemoLogin, useMe } from '@/queries';
@@ -46,7 +46,7 @@ export default function Welcome() {
         <View style={{ gap: 10, marginTop: 20 }}>
           {features.map(({ icon: Icon, text }, i) => (
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <IconCircle bg={tints[i]!.bg} size={40}><Icon size={20} color={tints[i]!.fg} /></IconCircle>
+              <IconTile bg={tints[i]!.bg} size={40}><Icon size={20} color={tints[i]!.fg} /></IconTile>
               <Text variant="small" style={{ flex: 1 }}>{text}</Text>
             </View>
           ))}
@@ -65,11 +65,11 @@ export default function Welcome() {
         </Card>
 
         <View style={styles.note}>
-          <IconCircle bg={c.secondaryLightest} size={36}><ClipboardList size={18} color={c.secondaryDark} /></IconCircle>
+          <IconTile bg={c.secondaryLightest} size={36}><ClipboardList size={18} color={c.secondaryDark} /></IconTile>
           <Text variant="small" style={{ flex: 1 }}>{t.welcome.needs}</Text>
         </View>
         <View style={styles.note}>
-          <IconCircle bg={c.primaryLightest} size={36}><ShieldCheck size={18} color={c.primary} /></IconCircle>
+          <IconTile bg={c.primaryLightest} size={36}><ShieldCheck size={18} color={c.primary} /></IconTile>
           <Text variant="small" style={{ flex: 1 }}>{t.welcome.officialNote}</Text>
         </View>
       </ScrollView>

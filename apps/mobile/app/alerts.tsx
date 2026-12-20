@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BellOff, CalendarClock, ChevronRight, FileWarning, Info } from 'lucide-react-native';
 import type { AlertItem } from '@tenderdekho/shared';
 import { ScreenHeader } from '@/components/AppHeader';
-import { Badge, Banner, EmptyState, ErrorState, IconCircle, TenderCardSkeleton } from '@/components/ui/Primitives';
+import { Badge, Banner, EmptyState, ErrorState, IconTile, TenderCardSkeleton } from '@/components/ui/Primitives';
 import { Text } from '@/components/ui/Text';
 import { formatDate, relativeTime, useI18n, useLabels } from '@/i18n';
 import { useAlerts, useConfig } from '@/queries';
@@ -55,9 +55,9 @@ function AlertRow({ a }: { a: AlertItem }) {
     <Pressable accessibilityRole="link" accessibilityLabel={`${closing ? t.alerts.closingSoon : t.alerts.corrigendum}. ${a.tender.title}. ${when}`}
       onPress={() => router.push(`/tender/${a.tender.id}`)}
       style={({ pressed }) => [{ flexDirection: 'row', gap: 12, padding: 14, borderRadius: r.card, backgroundColor: pressed ? c.primaryLightest : c.white, ...shadow }]}>
-      <IconCircle bg={closing ? c.tertiaryLightest : c.primaryLightest} size={44}>
+      <IconTile bg={closing ? c.tertiaryLightest : c.primaryLightest} size={44}>
         {closing ? <CalendarClock size={20} color={c.tertiaryDark} /> : <FileWarning size={20} color={c.primaryDark} />}
-      </IconCircle>
+      </IconTile>
       <View style={{ flex: 1, gap: 4 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Badge tone={closing ? 'attention' : 'primary'} label={closing ? t.alerts.closingSoon : t.alerts.corrigendum} />

@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 import {
   Boxes, Building2, ChevronRight, HardHat, Monitor, Search, Shapes, Sprout, Truck, Wrench, X, Zap, type LucideIcon,
 } from 'lucide-react-native';
@@ -66,12 +66,14 @@ export function CategoryGrid({ onOpen, categories }: { onOpen: (slug: string) =>
             onPress={() => onOpen(cat.slug)}
             style={({ pressed }) => [styles.tile, { backgroundColor: pressed ? c.primaryLightest : c.white }, pressed && { transform: [{ scale: 0.98 }] }]}
           >
-            <View style={[styles.tileIcon, { backgroundColor: tint.bg }]}><Icon size={22} color={tint.fg} /></View>
-            <View style={{ flex: 1 }}>
-              <Text variant="label" numberOfLines={2}>{primary}</Text>
-              <Text variant="caption" numberOfLines={2} color={c.body}>{secondary}</Text>
+            <View style={styles.tileTop}>
+              <View style={[styles.tileIcon, { backgroundColor: tint.bg }]}><Icon size={22} color={tint.fg} /></View>
+              <ChevronRight size={18} color={c.body} />
             </View>
-            <ChevronRight size={18} color={c.body} />
+            <View style={{ gap: 2 }}>
+              <Text variant="label" style={styles.word}>{primary}</Text>
+              <Text variant="caption" color={c.body} style={styles.word}>{secondary}</Text>
+            </View>
           </Pressable>
         );
       })}
@@ -84,6 +86,11 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, minHeight: 52, fontSize: 15, color: c.title },
   clear: { width: touch, height: touch, borderRadius: touch / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: c.primaryLightest },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { flexBasis: '47%', flexGrow: 1, minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: r.tile, borderWidth: 1.5, borderColor: 'transparent', ...shadow },
-  tileIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  // Two tiles per row. Icon and arrow on top, the name below across the full tile width so words never split.
+  tile: { flexBasis: '47%', flexGrow: 1, minHeight: 112, gap: 12, padding: 14, borderRadius: r.tile, ...shadow },
+  tileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // Rounded square, matching the app's card and tile corners.
+  tileIcon: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  // Wrap only between words (web would otherwise break long words mid-word).
+  word: Platform.OS === 'web' ? ({ wordBreak: 'keep-all', overflowWrap: 'normal' } as object) : {},
 });

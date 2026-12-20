@@ -7,7 +7,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { CategoryGrid, SearchBar } from '@/components/Discover';
 import { TenderCard } from '@/components/Tender';
 import { Button } from '@/components/ui/Button';
-import { Banner, EmptyState, ErrorState, IconCircle, TenderCardSkeleton } from '@/components/ui/Primitives';
+import { Banner, EmptyState, ErrorState, IconTile, TenderCardSkeleton } from '@/components/ui/Primitives';
 import { Text } from '@/components/ui/Text';
 import { useI18n } from '@/i18n';
 import { useMe, useTenderPages } from '@/queries';
@@ -75,7 +75,7 @@ export default function Home() {
         {skipped && (
           <View style={styles.highlight}>
             <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              <IconCircle bg="rgba(255,255,255,0.6)"><Building2 size={22} color={c.secondaryDark} /></IconCircle>
+              <IconTile bg="rgba(255,255,255,0.6)"><Building2 size={22} color={c.secondaryDark} /></IconTile>
               <View style={{ flex: 1 }}>
                 <Text variant="h3">{t.home.completeProfile}</Text>
                 <Text variant="small" color={c.title}>{t.home.completeProfileBody}</Text>

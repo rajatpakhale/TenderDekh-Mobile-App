@@ -121,7 +121,7 @@ export default function CategoryScreen() {
 
 const styles = StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'center', gap: 16, borderRadius: r.card, padding: 18 },
-  heroIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: c.white, alignItems: 'center', justifyContent: 'center' },
+  heroIcon: { width: 64, height: 64, borderRadius: 20, backgroundColor: c.white, alignItems: 'center', justifyContent: 'center' },
   pill: { minHeight: touch, paddingHorizontal: 16, borderRadius: r.pill, justifyContent: 'center', borderWidth: 1.5, borderColor: c.primaryLighter },
   pillOn: { backgroundColor: c.title, borderColor: c.title },
 });
