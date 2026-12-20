@@ -85,7 +85,7 @@ export interface MeResponse {
     subTrades: string[];
     districts: string[];
     alerts: { closingSoon: boolean; corrigendum: boolean; whatsappDigest: boolean };
-    ui: { tour?: TourState | null; onboardingSkippedAt?: string | null };
+    ui: { tour?: TourState | null; mobileTour?: TourState | null; onboardingSkippedAt?: string | null };
   };
   business: BusinessProfile;
   counts: { tracked: number; pipeline: number };

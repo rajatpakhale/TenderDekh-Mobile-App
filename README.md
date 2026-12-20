@@ -10,11 +10,13 @@ TenderDekho helps users find and track tenders; bids are still submitted on the 
 
 ```
 apps/web               Next.js web app (proxies /api to services/api)
+apps/mobile            Expo / React Native app (Android, iOS) using the same REST API
 services/api           Fastify REST API — reads/writes PostgreSQL only
 services/sync-worker   TenderProcure batch sync (skeleton; holds TenderProcure credentials)
 packages/shared        Taxonomy, Zod schemas, API types, formatting, design tokens
 db/migrations          SQL schema
-scripts/e2e.mjs        Playwright journey check
+scripts/e2e.mjs        Playwright journey check (web)
+scripts/mobile-e2e.mjs Playwright journey check of the mobile app's web build at phone sizes
 ```
 
 ## Run locally
@@ -37,3 +39,27 @@ End-to-end check (with `pnpm dev` running and fixtures seeded):
 ```bash
 node scripts/e2e.mjs
 ```
+
+## Mobile app (Expo)
+
+`apps/mobile` is a React Native + Expo (SDK 58, expo-router) app that talks to the same API.
+It holds no TenderProcure credentials and calls only TenderDekho's own REST API.
+
+```bash
+pnpm dev:api                  # with ALLOW_DEMO_LOGIN=true for the dev-only demo account
+pnpm dev:mobile               # Expo dev server; open in Expo Go or an emulator
+```
+
+In development the app finds the API at `http://<dev machine>:4000`, using the host the Expo server runs on.
+To point it elsewhere, set `EXPO_PUBLIC_API_URL` (see `apps/mobile/.env.example`). Google sign-in isn't wired up
+on mobile yet, so the app offers guest browsing and, in development only, the demo account.
+
+Check without a device (web build at phone viewports, against the running API):
+
+```bash
+pnpm build:mobile-web
+pnpm preview:mobile-web       # serves apps/mobile/dist on :8090 and proxies /api to :4000
+pnpm test:e2e:mobile
+```
+
+This covers the shared React Native code; it does not replace testing on Android and iOS devices.

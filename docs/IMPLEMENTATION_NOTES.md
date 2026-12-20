@@ -18,7 +18,7 @@ It follows the proposed structure in `Tender.md` §8, **not** the paths named in
 | PRODUCT.md says | Built as | Note |
 | --- | --- | --- |
 | Web client in `public/`, served by the API process | `apps/web` (Next.js, proxies `/api` to the API) | Follows `Tender.md` §8 technology direction |
-| Expo mobile client in `mobile/` | **Not built yet** | Planned as `apps/mobile` |
+| Expo mobile client in `mobile/` | `apps/mobile` (Expo SDK 58, expo-router) | See §11 |
 | `services/api`, `services/sync-worker`, `db/migrations` | Same paths | — |
 | Root scripts `start:api`, `start:sync`, `sync:once`, `migrate` | Same names | Plus `dev`, `dev:web`, `seed:dev`, `test:e2e` |
 
@@ -35,6 +35,7 @@ It follows the proposed structure in `Tender.md` §8, **not** the paths named in
 | 5. Guided tour | Done: 10 steps, Next / Back / Skip / Finish, Esc, persistence, replay, mobile layout. |
 | 6. Tracked / Pipeline / Alerts / Profile | Done against the API built here. |
 | 7. Responsive, accessibility, edge cases | Automated checks pass (see §8). No manual screen-reader audit yet. |
+| Mobile app (Expo) | Built: every screen in the mobile brief, EN / मराठी, the tour and all system states. Checked on web builds at phone sizes; **not yet on a device** (see §11). |
 
 ## 3. Stack as built
 
@@ -119,7 +120,7 @@ that needs a new table and isn't in the documented data model.
 | --- | --- |
 | TenderProcure list / detail / departments jobs | The API's auth header, parameters and response shape aren't documented. The worker skeleton schedules the jobs, handles 429 / `Retry-After` and records `sync_runs`, but each job records a clear failure instead of pretending to sync. |
 | Google sign-in, end to end | Implemented with Google Identity Services and server-side ID-token verification (`google-auth-library`). Not tested: it needs a `GOOGLE_CLIENT_ID`, and this build environment can't reach `accounts.google.com`. Without a client ID the button is shown disabled with an explanation. |
-| Expo mobile app, `/auth/mobile/start` | Out of this pass; the web app was prioritised. `packages/shared` is ready to be reused. |
+| Mobile Google sign-in, `/auth/mobile/start` | The mobile app is built (§11), but Google sign-in there needs an API change (a native ID-token or bearer-session flow). Agreed: demo login only for now; the button is shown disabled with an explanation. |
 | Department autocomplete | Table exists; there's no endpoint or UI yet. |
 | Push / SMS / WhatsApp alerts | Out of scope (PRODUCT.md). Preferences are saved and the UI says delivery isn't available. |
 | More pipeline stages | Only `shortlisted` (DB check constraint and UI). |
@@ -183,3 +184,45 @@ with three swaps so the app runs without a server:
 - Google sign-in is shown as not configured; the demo account is the only way in.
 
 The demo is for showing and reviewing the journey only. The real app always uses `services/api`.
+
+## 11. Mobile app (`apps/mobile`)
+
+React Native + Expo SDK 58 + TypeScript, with expo-router (file routes under `apps/mobile/app`),
+TanStack Query, `lucide-react-native` icons and Noto Sans / Noto Sans Devanagari. It uses the existing REST
+API and session cookie, and adds no backend or API endpoints.
+
+**Flow.** Welcome → guest or demo sign-in → the same 3-step onboarding as web → Home → guided tour →
+normal use. Bottom navigation: Home, Search, Saved, Services, Profile. Alerts sit behind the header bell.
+Saved has a Tracked / Bid Pipeline toggle, and Profile links to both.
+
+**Decisions agreed for this pass**
+
+| Topic | Decision |
+| --- | --- |
+| Auth | Demo login only (dev, `ALLOW_DEMO_LOGIN=true`, never in production). “Continue with Google” is shown disabled with an explanation. No bearer-token API change. |
+| Session | The API's httpOnly `td_session` cookie, kept by the native cookie jar (`credentials: 'include'`). Native requests send no `Origin`, so the CSRF origin check passes them. |
+| Categories | The 8 API categories (civil, transport, electrical, plumbing, facilities, agriculture, it, supply). Painting and vehicle hiring are not in the taxonomy, so they aren't shown. |
+| Onboarding | Same 3 steps and validation as web, from shared code (`packages/shared/src/profile-form.ts`, moved out of the web app). |
+| Tour state | Stored separately as `preferences.ui.mobileTour` (the steps differ from web), with an AsyncStorage fallback. 9 steps; Android back / Esc skips; reduced motion respected. |
+| Language | Full EN / मराठी from `src/i18n/en.ts` and `mr.ts`. Marathi uses Latin digits so amounts and dates match source documents. Tender titles, IDs, authorities and documents are never translated. For signed-in users the choice is saved as `business.preferredLanguage`. |
+
+**Needs confirming**
+
+- **Marathi copy needs a native speaker's review** (`apps/mobile/src/i18n/mr.ts`, `taxonomy.ts`).
+- **No “tender type” field** exists in the data, so the detail and filters don't show one.
+- **No app icon or splash artwork** yet. Expo defaults are used; bundle ID `app.tenderdekho.dev` is a placeholder.
+- **Dev networking.** The app finds the API at `http://<Expo host>:4000`. On a phone, plain HTTP to a LAN IP works in
+  Expo Go and dev builds; production needs HTTPS and `EXPO_PUBLIC_API_URL`.
+
+**Verification**
+
+- `tsc --noEmit` is clean, and `expo export` builds Android, iOS (Hermes bytecode) and web bundles.
+- `scripts/mobile-e2e.mjs` runs 46 checks on the web build at Pixel 7 and iPhone SE sizes against the real API, all
+  passing: welcome, Google disabled, guest browsing and sign-in prompt, category filter, Marathi switch in place,
+  demo sign-in, onboarding validation and completion, the tour (Next / Back / Finish, no restart), tracking,
+  pipeline, alerts, Services → Search, a Profile section save with GSTIN checksum rejection, no horizontal overflow
+  (including Marathi on iPhone SE), sign-out, and no page errors.
+- **Not yet tested on a physical Android or iOS device or emulator** (none available in this environment). Native-only
+  behaviour still needs a device: safe areas and notches, keyboard avoidance, Android back, the native cookie jar,
+  VoiceOver / TalkBack, and font scaling.
+

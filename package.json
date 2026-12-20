@@ -17,6 +17,10 @@
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm --filter @tenderdekho/web build",
     "test:e2e": "node scripts/e2e.mjs",
-    "build:demo": "node apps/web/demo/build.mjs"
+    "build:demo": "node apps/web/demo/build.mjs",
+    "dev:mobile": "pnpm --filter @tenderdekho/mobile start",
+    "build:mobile-web": "pnpm --filter @tenderdekho/mobile exec expo export --platform web",
+    "preview:mobile-web": "node scripts/mobile-web-preview.mjs apps/mobile/dist",
+    "test:e2e:mobile": "node scripts/mobile-e2e.mjs"
   }
 }

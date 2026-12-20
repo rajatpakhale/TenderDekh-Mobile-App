@@ -1,0 +1,229 @@
+// End-to-end check of the Expo mobile app, run on its web build at phone viewports.
+// Needs: API on :4000 with ALLOW_DEMO_LOGIN=true and dev fixtures seeded, plus the preview server:
+//   pnpm --filter @tenderdekho/mobile exec expo export --platform web
+//   node scripts/mobile-web-preview.mjs apps/mobile/dist
+//   node scripts/mobile-e2e.mjs            (resets the demo account first)
+// This exercises the shared React Native code paths; it does not replace testing on Android/iOS devices.
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+
+const BASE = process.env.MOBILE_URL ?? 'http://localhost:8090';
+const SHOTS = new URL('./screenshots/mobile/', import.meta.url).pathname;
+mkdirSync(SHOTS, { recursive: true });
+const DB = process.env.DATABASE_URL ?? 'postgres://tenderdekho:tenderdekho@localhost:5432/tenderdekho';
+execSync(`psql "${DB}" -qc "DELETE FROM users WHERE email = 'demo.contractor@tenderdekho.local'"`);
+
+let failures = 0;
+const check = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${msg}`); if (!cond) failures++; };
+const visible = (loc, timeout = 8000) => loc.filter({ visible: true }).first().waitFor({ timeout }).then(() => true, () => false);
+const shot = (page, name) => page.screenshot({ path: `${SHOTS}${name}.png` });
+const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+
+
+// Tab screens stay mounted on web, so a locator can match a control on a covered screen.
+// tap() clicks the first match that is actually on top at its centre (what a finger would hit).
+async function tap(loc, timeout = 10000) {
+  const end = Date.now() + timeout;
+  for (;;) {
+    const n = await loc.count();
+    for (let i = 0; i < n; i++) {
+      const el = loc.nth(i);
+      const hit = await el.evaluate((e) => {
+        e.scrollIntoView({ block: 'center' });
+        const r = e.getBoundingClientRect();
+        if (!r.width || !r.height) return false;
+        const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !!t && (e === t || e.contains(t));
+      }).catch(() => false);
+      if (hit) return el.click();
+    }
+    if (Date.now() > end) throw new Error(`tap: no uncovered match for ${loc}`);
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+
+const browser = await chromium.launch();
+const errors = [];
+const watch = (page) => {
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && !/Failed to load resource/.test(m.text()) && errors.push(`console: ${m.text()}`));
+};
+
+// ---------------------------------------------------------------- guest (Pixel 7)
+const ctx = await browser.newContext({ ...devices['Pixel 7'] });
+const page = await ctx.newPage();
+watch(page);
+const btn = (name) => page.getByRole('button', { name, exact: true });
+
+await page.goto(BASE);
+check(await visible(page.getByText('Find the right government tenders for your business.')), 'Welcome screen shown on first launch');
+check(await visible(page.getByText("Google sign-in isn't available in the mobile app yet.")), 'Google sign-in shown disabled with an explanation');
+check(await page.getByRole('button', { name: /Continue with Google/ }).isDisabled(), 'Continue with Google is disabled');
+check(await noOverflow(page), 'Welcome: no horizontal overflow');
+await shot(page, '01-welcome');
+
+await tap(page.getByRole('button', { name: /Explore as Guest/ }));
+check(await visible(page.getByText('New Tenders for You')), 'Guest lands on Home');
+check(await visible(page.getByText('Development sample data. These are not real tenders.')), 'Sample-data banner shown');
+check(await visible(page.getByRole('radio', { name: /Civil/ })), 'Category grid shows API categories');
+await page.waitForTimeout(800);
+check(!(await page.getByText('Welcome to TenderDekho!', { exact: true }).isVisible()), 'Tour does not autostart for guests');
+check(await noOverflow(page), 'Home: no horizontal overflow');
+await shot(page, '02-home-guest');
+
+// Guest protected action → sign-in prompt
+await tap(page.getByRole('button', { name: /^Track / }));
+check(await visible(page.getByText('Sign in to save tenders and find them later.')), 'Guest bookmark opens sign-in prompt');
+await shot(page, '03-signin-prompt');
+await tap(page.getByRole('button', { name: 'Not now' }));
+await page.waitForTimeout(400);
+
+// Category filter from Home
+await tap(page.getByRole('radio', { name: /Electrical/ }));
+check(await visible(page.getByText('New tenders in Electrical')), 'Selecting a category filters the Home list');
+check(await page.getByRole('radio', { name: /Electrical/ }).getAttribute('aria-checked') === 'true', 'Selected category is marked checked');
+await tap(page.getByRole('radio', { name: /Electrical/ }));
+await page.getByText('New Tenders for You').waitFor();
+
+// Guest Saved tab
+await tap(page.getByRole('tab', { name: /Saved/ }));
+check(await visible(page.getByText('You are browsing as a guest')), 'Saved tab shows guest state');
+
+// Open a tender (guest can)
+await tap(page.getByRole('tab', { name: /Home/ }));
+await tap(page.getByRole('button', { name: 'View Details' }));
+check(await visible(page.getByText('Open official tender portal')), 'Tender detail opens for guests');
+check(await visible(page.getByRole('tab', { name: 'Mandatory docs' })), 'Detail has Overview / Mandatory docs / BOQ tabs');
+check(await noOverflow(page), 'Tender detail: no horizontal overflow');
+await shot(page, '04-tender-detail-guest');
+await tap(page.getByRole('button', { name: 'Back' }));
+
+// Marathi switch keeps the screen
+await tap(page.getByRole('radio', { name: /Marathi/ }));
+check(await visible(page.getByText('तुमच्यासाठी नवीन निविदा')), 'Marathi switch translates Home in place');
+check(await noOverflow(page), 'Home (Marathi): no horizontal overflow');
+await shot(page, '05-home-marathi');
+await tap(page.getByRole('radio', { name: 'English' }));
+await page.getByText('New Tenders for You').waitFor();
+
+// ---------------------------------------------------------------- demo sign-in + onboarding
+await tap(page.getByRole('tab', { name: /Profile/ }));
+await tap(page.getByRole('button', { name: 'Sign in to continue' }));
+await tap(page.getByRole('button', { name: /Demo contractor account/ }));
+check(await visible(page.getByText('Tell us about you and your firm')), 'Demo sign-in leads to onboarding step 1');
+
+// Validation on empty step 1
+await tap(btn('Continue'));
+check(await visible(page.getByText('Some fields need attention.')), 'Empty step 1 shows validation');
+await shot(page, '06-onboarding-errors');
+
+const fill = async (label, value) => { const f = page.getByLabel(label, { exact: true }); await f.fill(value); };
+await fill('Full name', 'Demo Contractor');
+await fill('Mobile / WhatsApp number', '9876543210');
+await tap(page.getByRole('button', { name: /^District/ }));
+await tap(page.getByRole('radio', { name: 'Pune', exact: true }));
+await tap(page.getByRole('radio', { name: '3–5 years' }));
+await fill('Firm or business name', 'Sahyadri Infra Works');
+await tap(page.getByRole('button', { name: /^Firm type/ }));
+await tap(page.getByRole('radio', { name: /Proprietor/ }));
+await fill('PIN code', '411001');
+await tap(btn('Continue'));
+check(await visible(page.getByText('Registrations & capacity')), 'Step 2 (optional) reached');
+await tap(btn('Skip this step'));
+check(await visible(page.getByText('What kind of work are you looking for?')), 'Step 3 reached');
+await tap(page.getByRole('checkbox', { name: /Civil/ }));
+await shot(page, '07-onboarding-step3');
+await tap(btn('Complete Setup'));
+check(await visible(page.getByText('New Tenders for You'), 12000), 'Completing setup lands on Home');
+
+// ---------------------------------------------------------------- guided tour
+check(await visible(page.getByText('Welcome to TenderDekho!', { exact: true })), 'Tour autostarts after onboarding');
+await shot(page, '08-tour-welcome');
+await tap(btn('Next'));
+check(await visible(page.getByText('Search for tenders', { exact: true })), 'Tour step 2: search');
+await tap(btn('Back'));
+check(await visible(page.getByText('Welcome to TenderDekho!', { exact: true })), 'Tour Back returns to step 1');
+for (let i = 0; i < 8; i++) {
+  const finish = btn('Start exploring');
+  if (await finish.isVisible()) break;
+  await tap(btn('Next'));
+  await page.waitForTimeout(350);
+  if (i === 2) await shot(page, '09-tour-card');
+}
+check(await visible(btn('Start exploring')), 'Tour reaches the final step');
+await tap(btn('Start exploring'));
+await page.waitForTimeout(500);
+check(!(await page.getByText("You're ready to explore!").isVisible()), 'Tour closes on finish');
+await page.reload();
+await page.getByText('New Tenders for You').waitFor();
+await page.waitForTimeout(1500);
+check(!(await page.getByText('Welcome to TenderDekho!', { exact: true }).isVisible()), 'Tour does not restart after reload');
+
+// ---------------------------------------------------------------- track + pipeline
+await tap(page.getByRole('button', { name: /^Track / }));
+check(await visible(page.getByText('Tracked. Find it under Saved.')), 'Tracking shows a confirmation after success');
+await tap(page.getByRole('tab', { name: /Saved/ }));
+check(await visible(page.getByText('1 tracked tender')), 'Saved lists the tracked tender');
+await tap(page.getByRole('button', { name: 'View Details' }));
+await tap(page.getByRole('button', { name: 'Add to Bid Pipeline' }));
+check(await visible(page.getByText('Added to your bid pipeline as Shortlisted.')), 'Add to pipeline confirmed');
+check(await visible(page.getByText('Pipeline: Shortlisted')), 'Detail shows pipeline state');
+await tap(page.getByRole('button', { name: 'Back' }));
+await tap(page.getByRole('tab', { name: 'Bid Pipeline' }));
+check(await visible(page.getByText('Shortlisted')), 'Pipeline view shows Shortlisted');
+await shot(page, '10-pipeline');
+
+// ---------------------------------------------------------------- alerts, services, profile
+await tap(page.getByRole('button', { name: /^Alerts/ }));
+check(await visible(page.getByText("Alerts appear in the app only. Push, SMS and WhatsApp delivery aren't available yet.")), 'Alerts screen with honest delivery note');
+await shot(page, '11-alerts');
+await tap(page.getByRole('button', { name: 'Back' }));
+
+await tap(page.getByRole('tab', { name: /Services/ }));
+check(await visible(page.getByText('Browse tenders by the type of work you do.')), 'Services lists categories');
+await tap(page.getByRole('button', { name: /^All Civil/ }));
+check(await visible(page.getByText(/\d+ open tenders?/)), 'Services category opens Search with that filter');
+await shot(page, '12-search-from-services');
+
+await tap(page.getByRole('tab', { name: /Profile/ }));
+check(await visible(page.getByText('Sahyadri Infra Works')), 'Profile shows firm');
+await tap(page.getByRole('button', { name: /^Registrations & capacity/ }));
+await fill('GSTIN', '27AAAAA0000A1Z5');
+await tap(btn('Save'));
+const gstErr = await visible(page.getByText("This GSTIN's last character doesn't match. Check for a typing mistake."), 4000);
+check(gstErr, 'Invalid GSTIN checksum is rejected on save');
+await page.getByLabel('GSTIN', { exact: true }).fill('');
+await tap(btn('Save'));
+check(await visible(page.getByText('Saved.')), 'Section save confirmed');
+check(await noOverflow(page), 'Profile: no horizontal overflow');
+await shot(page, '13-profile');
+
+// ---------------------------------------------------------------- small phone + Marathi
+const small = await browser.newContext({ ...devices['iPhone SE'], storageState: await ctx.storageState() });
+const sp = await small.newPage();
+watch(sp);
+await sp.goto(`${BASE}/`);
+await sp.getByText('New Tenders for You').waitFor({ timeout: 10000 });
+await tap(sp.getByRole('radio', { name: /Marathi/ }));
+await sp.waitForTimeout(600);
+check(await noOverflow(sp), 'iPhone SE Marathi Home: no horizontal overflow');
+await sp.screenshot({ path: `${SHOTS}14-se-home-marathi.png` });
+await tap(sp.getByRole('button', { name: /तपशील/ }));
+await sp.waitForTimeout(800);
+check(await noOverflow(sp), 'iPhone SE Marathi tender detail: no horizontal overflow');
+await sp.screenshot({ path: `${SHOTS}15-se-detail-marathi.png` });
+await small.close();
+
+// ---------------------------------------------------------------- sign out
+await tap(page.getByRole('button', { name: 'Sign out' }));
+await tap(page.getByRole('button', { name: 'Sign out' }).last());
+check(await visible(page.getByText('Find the right government tenders for your business.')), 'Sign out returns to Welcome');
+
+check(errors.length === 0, `No page errors${errors.length ? `:\n  ${errors.join('\n  ')}` : ''}`);
+await browser.close();
+console.log(failures ? `\n${failures} check(s) failed` : '\nAll mobile checks passed');
+process.exit(failures ? 1 : 0);

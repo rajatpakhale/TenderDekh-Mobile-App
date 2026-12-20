@@ -55,6 +55,8 @@ export const updateMeSchema = z
     business: businessPatchSchema,
     ui: z.object({
       tour: tourStateSchema.nullable().optional(),
+      // The mobile app has its own tour content, so its progress is stored separately.
+      mobileTour: tourStateSchema.nullable().optional(),
       onboardingSkippedAt: z.string().nullable().optional(),
     }),
   })
