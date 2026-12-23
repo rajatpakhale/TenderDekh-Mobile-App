@@ -1,0 +1,13 @@
+{
+  "name": "@tenderdekho/sync-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx --env-file-if-exists=../../.env src/index.ts",
+    "sync:once": "tsx --env-file-if-exists=../../.env src/index.ts --once",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": { "pg": "^8.23.1" },
+  "devDependencies": { "@types/node": "^22", "@types/pg": "^8.23.1", "tsx": "^4.23.16", "typescript": "5.9.3" }
+}

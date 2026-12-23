@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "TenderDekho",
+    "slug": "tenderdekho",
+    "scheme": "tenderdekho",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F1F6FE",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "app.tenderdekho.dev" },
+    "android": { "package": "app.tenderdekho.dev", "softwareKeyboardLayoutMode": "resize" },
+    "web": { "output": "single", "bundler": "metro" },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-font",
+      ["expo-splash-screen", { "backgroundColor": "#F1F6FE" }],
+      "expo-localization"
+    ],
+    "experiments": { "typedRoutes": false }
+  }
+}
